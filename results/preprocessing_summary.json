@@ -1,0 +1,31 @@
+{
+  "raw_file": "data.csv",
+  "cleaned_file": "cleaned_data.csv",
+  "initial_rows": 669879,
+  "rows_with_embedded_commas_recovered": 239,
+  "rows_without_comma_malformed": 0,
+  "missing_values_dropped": 0,
+  "empty_passwords_dropped": 0,
+  "invalid_strength_labels_dropped": 0,
+  "conflicting_label_rows_dropped": 0,
+  "duplicate_passwords_dropped": 0,
+  "final_cleaned_rows": 669879,
+  "class_distribution": {
+    "Weak": {
+      "label_id": 0,
+      "count": 89702,
+      "percentage": 13.39
+    },
+    "Medium": {
+      "label_id": 1,
+      "count": 496801,
+      "percentage": 74.16
+    },
+    "Strong": {
+      "label_id": 2,
+      "count": 83376,
+      "percentage": 12.45
+    }
+  },
+  "imbalance_ratio_max_to_min": 5.96
+}

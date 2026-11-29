@@ -1,0 +1,19 @@
+# Python virtual environment and cache
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Raw and cleaned sensitive password datasets (excluded for privacy/security)
+data.csv
+cleaned_data.csv
+
+# OS and IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

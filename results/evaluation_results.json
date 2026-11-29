@@ -1,0 +1,501 @@
+{
+  "dataset_total_rows": 669879,
+  "train_rows": 535903,
+  "test_rows": 133976,
+  "feature_count": 139,
+  "lexical_feature_count": 19,
+  "char_tfidf_feature_count": 120,
+  "feature_extraction_seconds": 12.79,
+  "random_state": 42,
+  "best_model_name": "Decision Tree",
+  "saved_pipeline_path": "models\\password_strength_pipeline.joblib",
+  "saved_pipeline_size_mb": 0.0,
+  "cross_validation": {
+    "n_splits": 3,
+    "sample_size": 100000,
+    "scoring": "f1_macro",
+    "fold_scores": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "mean_score": 1.0,
+    "std_score": 0.0
+  },
+  "models": {
+    "Logistic Regression": {
+      "train_time_seconds": 3.94,
+      "train_accuracy": 0.999951,
+      "train_f1_macro": 0.999926,
+      "test_accuracy": 0.99994,
+      "test_precision_macro": 0.99986,
+      "test_recall_macro": 0.999958,
+      "test_f1_macro": 0.999909,
+      "test_f1_weighted": 0.99994,
+      "overfitting_gap_accuracy": 1.1e-05,
+      "classification_report": {
+        "Weak": {
+          "precision": 0.9998885297068332,
+          "recall": 0.9999442617468368,
+          "f1-score": 0.999916394950255,
+          "support": 17941.0
+        },
+        "Medium": {
+          "precision": 0.9999899349799706,
+          "recall": 0.9999295491143317,
+          "f1-score": 0.9999597411355012,
+          "support": 99360.0
+        },
+        "Strong": {
+          "precision": 0.9997002398081535,
+          "recall": 1.0,
+          "f1-score": 0.9998500974366662,
+          "support": 16675.0
+        },
+        "accuracy": 0.9999402878127426,
+        "macro avg": {
+          "precision": 0.9998595681649857,
+          "recall": 0.9999579369537228,
+          "f1-score": 0.9999087445074742,
+          "support": 133976.0
+        },
+        "weighted avg": {
+          "precision": 0.9999402993810916,
+          "recall": 0.9999402878127426,
+          "f1-score": 0.9999402900204687,
+          "support": 133976.0
+        }
+      },
+      "classification_report_text": "              precision    recall  f1-score   support\n\n        Weak     0.9999    0.9999    0.9999     17941\n      Medium     1.0000    0.9999    1.0000     99360\n      Strong     0.9997    1.0000    0.9999     16675\n\n    accuracy                         0.9999    133976\n   macro avg     0.9999    1.0000    0.9999    133976\nweighted avg     0.9999    0.9999    0.9999    133976\n",
+      "confusion_matrix": [
+        [
+          17940,
+          1,
+          0
+        ],
+        [
+          2,
+          99353,
+          5
+        ],
+        [
+          0,
+          0,
+          16675
+        ]
+      ]
+    },
+    "Linear SVM": {
+      "train_time_seconds": 15.28,
+      "train_accuracy": 0.998617,
+      "train_f1_macro": 0.997948,
+      "test_accuracy": 0.998679,
+      "test_precision_macro": 0.998733,
+      "test_recall_macro": 0.997352,
+      "test_f1_macro": 0.99804,
+      "test_f1_weighted": 0.998678,
+      "overfitting_gap_accuracy": -6.2e-05,
+      "classification_report": {
+        "Weak": {
+          "precision": 0.9982071824752087,
+          "recall": 0.9930884566077699,
+          "f1-score": 0.9956412405699916,
+          "support": 17941.0
+        },
+        "Medium": {
+          "precision": 0.9986526027893133,
+          "recall": 0.999567230273752,
+          "f1-score": 0.9991097072093597,
+          "support": 99360.0
+        },
+        "Strong": {
+          "precision": 0.9993403693931399,
+          "recall": 0.999400299850075,
+          "f1-score": 0.9993703337231268,
+          "support": 16675.0
+        },
+        "accuracy": 0.9986788678569296,
+        "macro avg": {
+          "precision": 0.9987333848858873,
+          "recall": 0.997351995577199,
+          "f1-score": 0.9980404271674926,
+          "support": 133976.0
+        },
+        "weighted avg": {
+          "precision": 0.9986785568576798,
+          "recall": 0.9986788678569296,
+          "f1-score": 0.9986776760033239,
+          "support": 133976.0
+        }
+      },
+      "classification_report_text": "              precision    recall  f1-score   support\n\n        Weak     0.9982    0.9931    0.9956     17941\n      Medium     0.9987    0.9996    0.9991     99360\n      Strong     0.9993    0.9994    0.9994     16675\n\n    accuracy                         0.9987    133976\n   macro avg     0.9987    0.9974    0.9980    133976\nweighted avg     0.9987    0.9987    0.9987    133976\n",
+      "confusion_matrix": [
+        [
+          17817,
+          124,
+          0
+        ],
+        [
+          32,
+          99317,
+          11
+        ],
+        [
+          0,
+          10,
+          16665
+        ]
+      ]
+    },
+    "Decision Tree": {
+      "train_time_seconds": 1.8,
+      "train_accuracy": 1.0,
+      "train_f1_macro": 1.0,
+      "test_accuracy": 1.0,
+      "test_precision_macro": 1.0,
+      "test_recall_macro": 1.0,
+      "test_f1_macro": 1.0,
+      "test_f1_weighted": 1.0,
+      "overfitting_gap_accuracy": 0.0,
+      "classification_report": {
+        "Weak": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 17941.0
+        },
+        "Medium": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 99360.0
+        },
+        "Strong": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 16675.0
+        },
+        "accuracy": 1.0,
+        "macro avg": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 133976.0
+        },
+        "weighted avg": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 133976.0
+        }
+      },
+      "classification_report_text": "              precision    recall  f1-score   support\n\n        Weak     1.0000    1.0000    1.0000     17941\n      Medium     1.0000    1.0000    1.0000     99360\n      Strong     1.0000    1.0000    1.0000     16675\n\n    accuracy                         1.0000    133976\n   macro avg     1.0000    1.0000    1.0000    133976\nweighted avg     1.0000    1.0000    1.0000    133976\n",
+      "confusion_matrix": [
+        [
+          17941,
+          0,
+          0
+        ],
+        [
+          0,
+          99360,
+          0
+        ],
+        [
+          0,
+          0,
+          16675
+        ]
+      ]
+    },
+    "Random Forest": {
+      "train_time_seconds": 24.62,
+      "train_accuracy": 1.0,
+      "train_f1_macro": 1.0,
+      "test_accuracy": 1.0,
+      "test_precision_macro": 1.0,
+      "test_recall_macro": 1.0,
+      "test_f1_macro": 1.0,
+      "test_f1_weighted": 1.0,
+      "overfitting_gap_accuracy": 0.0,
+      "classification_report": {
+        "Weak": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 17941.0
+        },
+        "Medium": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 99360.0
+        },
+        "Strong": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 16675.0
+        },
+        "accuracy": 1.0,
+        "macro avg": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 133976.0
+        },
+        "weighted avg": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 133976.0
+        }
+      },
+      "classification_report_text": "              precision    recall  f1-score   support\n\n        Weak     1.0000    1.0000    1.0000     17941\n      Medium     1.0000    1.0000    1.0000     99360\n      Strong     1.0000    1.0000    1.0000     16675\n\n    accuracy                         1.0000    133976\n   macro avg     1.0000    1.0000    1.0000    133976\nweighted avg     1.0000    1.0000    1.0000    133976\n",
+      "confusion_matrix": [
+        [
+          17941,
+          0,
+          0
+        ],
+        [
+          0,
+          99360,
+          0
+        ],
+        [
+          0,
+          0,
+          16675
+        ]
+      ]
+    }
+  },
+  "example_predictions": [
+    {
+      "example_password": "abc",
+      "in_training_dataset": false,
+      "predicted_class_id": 0,
+      "predicted_strength": "Weak",
+      "probabilities": {
+        "Weak": 1.0,
+        "Medium": 0.0,
+        "Strong": 0.0
+      },
+      "features": {
+        "length": 3,
+        "lowercase_count": 3,
+        "uppercase_count": 0,
+        "digit_count": 0,
+        "special_character_count": 0,
+        "unique_characters": 3,
+        "has_lowercase": true,
+        "has_uppercase": false,
+        "has_numbers": false,
+        "has_special_characters": false,
+        "character_diversity": 1.0,
+        "max_consecutive_repeats": 1,
+        "character_classes_used": 1,
+        "shannon_entropy_bits": 4.75,
+        "has_common_pattern": true
+      }
+    },
+    {
+      "example_password": "cat12",
+      "in_training_dataset": false,
+      "predicted_class_id": 0,
+      "predicted_strength": "Weak",
+      "probabilities": {
+        "Weak": 1.0,
+        "Medium": 0.0,
+        "Strong": 0.0
+      },
+      "features": {
+        "length": 5,
+        "lowercase_count": 3,
+        "uppercase_count": 0,
+        "digit_count": 2,
+        "special_character_count": 0,
+        "unique_characters": 5,
+        "has_lowercase": true,
+        "has_uppercase": false,
+        "has_numbers": true,
+        "has_special_characters": false,
+        "character_diversity": 1.0,
+        "max_consecutive_repeats": 1,
+        "character_classes_used": 2,
+        "shannon_entropy_bits": 11.61,
+        "has_common_pattern": false
+      }
+    },
+    {
+      "example_password": "sunshine",
+      "in_training_dataset": false,
+      "predicted_class_id": 1,
+      "predicted_strength": "Medium",
+      "probabilities": {
+        "Weak": 0.0,
+        "Medium": 1.0,
+        "Strong": 0.0
+      },
+      "features": {
+        "length": 8,
+        "lowercase_count": 8,
+        "uppercase_count": 0,
+        "digit_count": 0,
+        "special_character_count": 0,
+        "unique_characters": 6,
+        "has_lowercase": true,
+        "has_uppercase": false,
+        "has_numbers": false,
+        "has_special_characters": false,
+        "character_diversity": 0.75,
+        "max_consecutive_repeats": 1,
+        "character_classes_used": 1,
+        "shannon_entropy_bits": 20.0,
+        "has_common_pattern": false
+      }
+    },
+    {
+      "example_password": "BlueSky24",
+      "in_training_dataset": false,
+      "predicted_class_id": 1,
+      "predicted_strength": "Medium",
+      "probabilities": {
+        "Weak": 0.0,
+        "Medium": 1.0,
+        "Strong": 0.0
+      },
+      "features": {
+        "length": 9,
+        "lowercase_count": 5,
+        "uppercase_count": 2,
+        "digit_count": 2,
+        "special_character_count": 0,
+        "unique_characters": 9,
+        "has_lowercase": true,
+        "has_uppercase": true,
+        "has_numbers": true,
+        "has_special_characters": false,
+        "character_diversity": 1.0,
+        "max_consecutive_repeats": 1,
+        "character_classes_used": 3,
+        "shannon_entropy_bits": 28.53,
+        "has_common_pattern": false
+      }
+    },
+    {
+      "example_password": "river_stone9",
+      "in_training_dataset": false,
+      "predicted_class_id": 1,
+      "predicted_strength": "Medium",
+      "probabilities": {
+        "Weak": 0.0,
+        "Medium": 1.0,
+        "Strong": 0.0
+      },
+      "features": {
+        "length": 12,
+        "lowercase_count": 10,
+        "uppercase_count": 0,
+        "digit_count": 1,
+        "special_character_count": 1,
+        "unique_characters": 10,
+        "has_lowercase": true,
+        "has_uppercase": false,
+        "has_numbers": true,
+        "has_special_characters": true,
+        "character_diversity": 0.833,
+        "max_consecutive_repeats": 1,
+        "character_classes_used": 3,
+        "shannon_entropy_bits": 39.02,
+        "has_common_pattern": false
+      }
+    },
+    {
+      "example_password": "K9!mP2$vL8@qR4",
+      "in_training_dataset": false,
+      "predicted_class_id": 2,
+      "predicted_strength": "Strong",
+      "probabilities": {
+        "Weak": 0.0,
+        "Medium": 0.0,
+        "Strong": 1.0
+      },
+      "features": {
+        "length": 14,
+        "lowercase_count": 3,
+        "uppercase_count": 4,
+        "digit_count": 4,
+        "special_character_count": 3,
+        "unique_characters": 14,
+        "has_lowercase": true,
+        "has_uppercase": true,
+        "has_numbers": true,
+        "has_special_characters": true,
+        "character_diversity": 1.0,
+        "max_consecutive_repeats": 1,
+        "character_classes_used": 4,
+        "shannon_entropy_bits": 53.3,
+        "has_common_pattern": false
+      }
+    },
+    {
+      "example_password": "Tr0p!cal#W@ve99",
+      "in_training_dataset": false,
+      "predicted_class_id": 2,
+      "predicted_strength": "Strong",
+      "probabilities": {
+        "Weak": 0.0,
+        "Medium": 0.0,
+        "Strong": 1.0
+      },
+      "features": {
+        "length": 15,
+        "lowercase_count": 7,
+        "uppercase_count": 2,
+        "digit_count": 3,
+        "special_character_count": 3,
+        "unique_characters": 14,
+        "has_lowercase": true,
+        "has_uppercase": true,
+        "has_numbers": true,
+        "has_special_characters": true,
+        "character_diversity": 0.933,
+        "max_consecutive_repeats": 2,
+        "character_classes_used": 4,
+        "shannon_entropy_bits": 56.6,
+        "has_common_pattern": false
+      }
+    },
+    {
+      "example_password": "X7&bN4*cQ9!zW2#m",
+      "in_training_dataset": false,
+      "predicted_class_id": 2,
+      "predicted_strength": "Strong",
+      "probabilities": {
+        "Weak": 0.0,
+        "Medium": 0.0,
+        "Strong": 1.0
+      },
+      "features": {
+        "length": 16,
+        "lowercase_count": 4,
+        "uppercase_count": 4,
+        "digit_count": 4,
+        "special_character_count": 4,
+        "unique_characters": 16,
+        "has_lowercase": true,
+        "has_uppercase": true,
+        "has_numbers": true,
+        "has_special_characters": true,
+        "character_diversity": 1.0,
+        "max_consecutive_repeats": 1,
+        "character_classes_used": 4,
+        "shannon_entropy_bits": 64.0,
+        "has_common_pattern": false
+      }
+    }
+  ]
+}

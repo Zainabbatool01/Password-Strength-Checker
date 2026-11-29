@@ -1,0 +1,108 @@
+[
+  {
+    "test": "GET /health",
+    "status": 200,
+    "passed": true
+  },
+  {
+    "test": "GET / (HTML frontend)",
+    "status": 200,
+    "passed": true
+  },
+  {
+    "test": "Empty password input",
+    "status": 400,
+    "error": "Please enter a password to analyze.",
+    "passed": true
+  },
+  {
+    "test": "Invalid API: missing password key",
+    "status": 400,
+    "error": "Missing required 'password' field in request body.",
+    "passed": true
+  },
+  {
+    "test": "Invalid API: non-JSON body",
+    "status": 400,
+    "error": "Invalid request format. Expected application/json.",
+    "passed": true
+  },
+  {
+    "test": "Invalid API: non-string password",
+    "status": 400,
+    "error": "The 'password' field must be a string.",
+    "passed": true
+  },
+  {
+    "test": "Very short password",
+    "status": 200,
+    "predicted_strength": "Weak",
+    "confidence": 1.0,
+    "length": 3,
+    "has_uppercase": false,
+    "has_lowercase": true,
+    "has_numbers": true,
+    "has_special_characters": false,
+    "passed": true
+  },
+  {
+    "test": "Lowercase letters only",
+    "status": 200,
+    "predicted_strength": "Medium",
+    "confidence": 1.0,
+    "length": 8,
+    "has_uppercase": false,
+    "has_lowercase": true,
+    "has_numbers": false,
+    "has_special_characters": false,
+    "passed": true
+  },
+  {
+    "test": "Uppercase and lowercase letters",
+    "status": 200,
+    "predicted_strength": "Medium",
+    "confidence": 1.0,
+    "length": 12,
+    "has_uppercase": true,
+    "has_lowercase": true,
+    "has_numbers": false,
+    "has_special_characters": false,
+    "passed": true
+  },
+  {
+    "test": "Password containing numbers",
+    "status": 200,
+    "predicted_strength": "Medium",
+    "confidence": 1.0,
+    "length": 12,
+    "has_uppercase": false,
+    "has_lowercase": true,
+    "has_numbers": true,
+    "has_special_characters": false,
+    "passed": true
+  },
+  {
+    "test": "Password containing special characters",
+    "status": 200,
+    "predicted_strength": "Medium",
+    "confidence": 1.0,
+    "length": 10,
+    "has_uppercase": true,
+    "has_lowercase": true,
+    "has_numbers": true,
+    "has_special_characters": true,
+    "passed": true
+  },
+  {
+    "test": "Longer complex password",
+    "status": 200,
+    "predicted_strength": "Strong",
+    "confidence": 1.0,
+    "length": 16,
+    "has_uppercase": true,
+    "has_lowercase": true,
+    "has_numbers": true,
+    "has_special_characters": true,
+    "passed": true
+  }
+]
