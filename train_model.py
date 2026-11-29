@@ -1,6 +1,6 @@
 """
 Phase 4 & Phase 5: Pure Python Model Training, Comparison & Evaluation
-Trains and compares 4 from-scratch pure-Python classifiers on cleaned_data.csv
+Trains and compares 3 from-scratch pure-Python classifiers on cleaned_data.csv
 using ZERO Scikit-Learn, ZERO Joblib, ZERO Pandas, and ZERO NumPy.
 Saves the winning model as JSON (models/password_strength_model.json)
 and full evaluation metrics to results/evaluation_results.json.
@@ -19,7 +19,6 @@ from features import (
 )
 from ml_models import (
     DecisionTreeClassifier,
-    GaussianNaiveBayes,
     MultinomialLogisticRegression,
     RandomForestClassifier,
     StandardScaler,
@@ -190,7 +189,6 @@ def main():
 
     # Candidate pure-Python classifiers: (name, instance, needs_scaling)
     candidates = [
-        ("Gaussian Naive Bayes", GaussianNaiveBayes(), True),
         ("Logistic Regression", MultinomialLogisticRegression(epochs=6, batch_size=256, lr=0.15, random_state=RANDOM_STATE), True),
         ("Decision Tree", DecisionTreeClassifier(max_depth=8, min_samples_split=10, random_state=RANDOM_STATE), False),
         ("Random Forest", RandomForestClassifier(n_estimators=15, max_depth=8, sample_size=60000, random_state=RANDOM_STATE), False),

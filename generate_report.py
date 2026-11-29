@@ -461,7 +461,7 @@ def build_report(github_url: str | None = None) -> None:
     tech_rows = [
         ["Frontend", "HTML5, CSS3, Vanilla JavaScript (ES6)", "Plain standalone responsive UI and fetch() API client (no frameworks, no Jinja2)"],
         ["Backend Server", "Python 3.12 http.server (ThreadingHTTPServer)", "Pure Python standard library HTTP server serving frontend and POST /predict JSON API"],
-        ["Machine Learning", "Pure Python Standard Library (ml_models.py)", "From-scratch StandardScaler, Gaussian Naive Bayes, Softmax Logistic Regression, CART Decision Tree, Random Forest"],
+        ["Machine Learning", "Pure Python Standard Library (ml_models.py)", "From-scratch StandardScaler, Softmax Logistic Regression, CART Decision Tree, Random Forest"],
         ["Model Persistence", "Python json module", "Human-readable JSON model serialization (models/password_strength_model.json, 2.3 KB) — zero Joblib"],
         ["Data Processing", "Python csv, math, random, collections, re", "Zero-dependency dataset parsing, cleaning, feature extraction, and stratified splitting"],
         ["Reporting & VCS", "Matplotlib/Seaborn, python-docx, Git, GitHub", "Optional offline chart/report generation and version control"],

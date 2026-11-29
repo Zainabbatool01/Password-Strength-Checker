@@ -7,8 +7,7 @@ An end-to-end machine learning project and responsive web application built with
 This university Machine Learning assignment implements the entire ML and web stack from scratch:
 1. **Pure-Python Dataset Analysis & Preprocessing** ([analyze_dataset.py](analyze_dataset.py), [preprocess.py](preprocess.py)) of 669,879 password records (`data.csv`), recovering all 239 valid passwords containing embedded commas.
 2. **Pure-Python Feature Engineering** ([features.py](features.py)) extracting 19 numerical lexical and Shannon-entropy features shared across training, testing, and live inference.
-3. **4 From-Scratch Machine Learning Classifiers** ([ml_models.py](ml_models.py), [train_model.py](train_model.py)):
-   - Gaussian Naive Bayes
+3. **3 From-Scratch Machine Learning Classifiers** ([ml_models.py](ml_models.py), [train_model.py](train_model.py)):
    - Multinomial Logistic Regression (Softmax + Mini-Batch SGD)
    - CART Decision Tree Classifier (Gini Impurity)
    - Random Forest Classifier (Bagged Ensemble of CART Trees)
@@ -23,7 +22,6 @@ This university Machine Learning assignment implements the entire ML and web sta
 | **Decision Tree** *(Selected)* | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | 11.08 s |
 | **Random Forest** | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | 13.85 s |
 | **Logistic Regression (SGD)** | 99.76% | 99.77% | 99.64% | 99.66% | 99.65% | 7.52 s |
-| **Gaussian Naive Bayes** | 98.47% | 98.44% | 98.18% | 97.27% | 97.70% | 1.08 s |
 
 > **Dataset & Security Note:** Inspection of `data.csv` revealed that its ground-truth strength labels partition strictly by password length (`Weak`: 1–7 chars, `Medium`: 8–13 chars, `Strong`: 14–220 chars). Predictions are statistical ML estimates for educational purposes only and do not guarantee cryptographic security.
 

@@ -2,7 +2,6 @@
 Pure Python Machine Learning Library (Standard Library Only)
 Implements from scratch with ZERO third-party dependencies (no Scikit-Learn, no Joblib, no NumPy):
 - StandardScaler
-- GaussianNaiveBayes
 - MultinomialLogisticRegression (Softmax + Mini-Batch SGD)
 - DecisionTreeClassifier (CART with Gini impurity)
 - RandomForestClassifier (Bagged ensemble of CART trees)
@@ -57,85 +56,6 @@ class StandardScaler:
     @classmethod
     def from_dict(cls, data: dict) -> "StandardScaler":
         return cls(means=data["means"], stds=data["stds"])
-
-
-class GaussianNaiveBayes:
-    """Multiclass Gaussian Naive Bayes classifier implemented from scratch."""
-
-    def __init__(self, classes=None, log_priors=None, means=None, variances=None):
-        self.classes = classes or []
-        self.log_priors = log_priors or {}
-        self.means = means or {}
-        self.variances = variances or {}
-
-    def fit(self, X: list[list[float]], y: list[int]) -> "GaussianNaiveBayes":
-        n = len(X)
-        d = len(X[0])
-        class_counts = Counter(y)
-        self.classes = sorted(class_counts.keys())
-        self.log_priors = {c: math.log(class_counts[c] / n) for c in self.classes}
-
-        sums = {c: [0.0] * d for c in self.classes}
-        for row, lbl in zip(X, y):
-            s = sums[lbl]
-            for j in range(d):
-                s[j] += row[j]
-        self.means = {c: [sums[c][j] / class_counts[c] for j in range(d)] for c in self.classes}
-
-        var_sums = {c: [0.0] * d for c in self.classes}
-        for row, lbl in zip(X, y):
-            m = self.means[lbl]
-            vs = var_sums[lbl]
-            for j in range(d):
-                diff = row[j] - m[j]
-                vs[j] += diff * diff
-        self.variances = {
-            c: [(var_sums[c][j] / class_counts[c]) + 1e-6 for j in range(d)]
-            for c in self.classes
-        }
-        return self
-
-    def predict_proba_one(self, row: list[float]) -> list[float]:
-        log_probs = []
-        d = len(row)
-        for c in self.classes:
-            lp = self.log_priors[c]
-            m = self.means[c]
-            v = self.variances[c]
-            for j in range(d):
-                diff = row[j] - m[j]
-                lp += -0.5 * (math.log(2.0 * math.pi * v[j]) + (diff * diff) / v[j])
-            log_probs.append(lp)
-        max_lp = max(log_probs)
-        exps = [math.exp(lp - max_lp) for lp in log_probs]
-        total = sum(exps)
-        return [e / total for e in exps]
-
-    def predict_one(self, row: list[float]) -> int:
-        probs = self.predict_proba_one(row)
-        best_idx = max(range(len(probs)), key=lambda i: probs[i])
-        return self.classes[best_idx]
-
-    def predict(self, X: list[list[float]]) -> list[int]:
-        return [self.predict_one(row) for row in X]
-
-    def to_dict(self) -> dict:
-        return {
-            "type": "GaussianNaiveBayes",
-            "classes": self.classes,
-            "log_priors": {str(k): v for k, v in self.log_priors.items()},
-            "means": {str(k): v for k, v in self.means.items()},
-            "variances": {str(k): v for k, v in self.variances.items()},
-        }
-
-    @classmethod
-    def from_dict(cls, data: dict) -> "GaussianNaiveBayes":
-        return cls(
-            classes=data["classes"],
-            log_priors={int(k): v for k, v in data["log_priors"].items()},
-            means={int(k): v for k, v in data["means"].items()},
-            variances={int(k): v for k, v in data["variances"].items()},
-        )
 
 
 class MultinomialLogisticRegression:
@@ -459,7 +379,6 @@ class RandomForestClassifier:
 
 
 MODEL_REGISTRY = {
-    "GaussianNaiveBayes": GaussianNaiveBayes,
     "MultinomialLogisticRegression": MultinomialLogisticRegression,
     "DecisionTreeClassifier": DecisionTreeClassifier,
     "RandomForestClassifier": RandomForestClassifier,
