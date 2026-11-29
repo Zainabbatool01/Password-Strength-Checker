@@ -1,13 +1,13 @@
 """
-Phase 2: Data Preprocessing Script
-Cleans data.csv reproducibly without modifying the original dataset,
-and saves the cleaned dataset to cleaned_data.csv along with a JSON summary.
+Phase 2: Pure Python Data Preprocessing Script (Standard Library Only)
+Cleans data.csv reproducibly without Pandas, Scikit-Learn, or any third-party library.
+Preserves data.csv untouched and saves cleaned_data.csv + results/preprocessing_summary.json.
 """
 
 import csv
 import json
 import os
-import pandas as pd
+from collections import Counter
 
 RAW_DATA_PATH = "data.csv"
 CLEANED_DATA_PATH = "cleaned_data.csv"
@@ -16,11 +16,10 @@ SUMMARY_PATH = os.path.join("results", "preprocessing_summary.json")
 LABEL_MAP = {0: "Weak", 1: "Medium", 2: "Strong"}
 
 
-def load_raw_dataset(path: str) -> tuple[pd.DataFrame, dict]:
+def load_raw_dataset(path: str) -> tuple[list[tuple[str | None, str | None]], dict]:
     """
-    Load password dataset robustly by splitting each row on the rightmost comma.
-    Why: 239 passwords in data.csv contain commas (','), which causes standard
-    pandas.read_csv() to raise a ParserError or silently drop rows.
+    Parse data.csv by splitting each row on the rightmost comma.
+    Recovers all 239 valid passwords containing embedded commas.
     """
     records = []
     no_comma_rows = 0
@@ -39,66 +38,77 @@ def load_raw_dataset(path: str) -> tuple[pd.DataFrame, dict]:
             pw, label = line.rsplit(",", 1)
             records.append((pw, label.strip()))
 
-    df = pd.DataFrame(records, columns=["password", "strength"])
     meta = {
         "header": header,
-        "raw_row_count": len(df),
+        "raw_row_count": len(records),
         "rows_with_embedded_commas_recovered": extra_comma_rows,
         "rows_without_comma_malformed": no_comma_rows,
     }
-    return df, meta
+    return records, meta
 
 
-def preprocess_dataset(raw_path: str = RAW_DATA_PATH, out_path: str = CLEANED_DATA_PATH) -> pd.DataFrame:
+def preprocess_dataset(raw_path: str = RAW_DATA_PATH, out_path: str = CLEANED_DATA_PATH) -> dict:
     os.makedirs("results", exist_ok=True)
-    df, meta = load_raw_dataset(raw_path)
-    initial_rows = len(df)
+    records, meta = load_raw_dataset(raw_path)
+    initial_rows = len(records)
 
-    # Step 1: Handle missing values (null / empty password or strength)
-    missing_before = int(df["password"].isna().sum() + df["strength"].isna().sum())
-    df = df.dropna(subset=["password", "strength"]).copy()
-    empty_pw_mask = df["password"].astype(str).str.len() == 0
-    empty_pw_removed = int(empty_pw_mask.sum())
-    df = df[~empty_pw_mask].copy()
+    missing_dropped = 0
+    empty_dropped = 0
+    invalid_label_dropped = 0
+    valid_records = []
 
-    # Step 2: Normalize and validate strength labels (must be 0, 1, or 2)
-    df["strength_str"] = df["strength"].astype(str).str.strip()
-    valid_mask = df["strength_str"].isin({"0", "1", "2"})
-    invalid_label_removed = int((~valid_mask).sum())
-    df = df[valid_mask].copy()
-    df["strength"] = df["strength_str"].astype(int)
-    df = df.drop(columns=["strength_str"])
+    for pw, label in records:
+        if pw is None or label is None:
+            missing_dropped += 1
+            continue
+        if len(pw) == 0:
+            empty_dropped += 1
+            continue
+        if label not in {"0", "1", "2"}:
+            invalid_label_dropped += 1
+            continue
+        valid_records.append((pw, int(label)))
 
-    # Step 3: Check for conflicting labels on identical passwords
-    pw_label_counts = df.groupby("password")["strength"].nunique()
-    conflicting_pws = pw_label_counts[pw_label_counts > 1].index
-    conflicting_removed = int(df["password"].isin(conflicting_pws).sum())
-    if conflicting_removed > 0:
-        df = df[~df["password"].isin(conflicting_pws)].copy()
+    # Detect conflicting labels for identical passwords
+    pw_labels: dict[str, set[int]] = {}
+    for pw, lbl in valid_records:
+        pw_labels.setdefault(pw, set()).add(lbl)
+    conflicting_pws = {pw for pw, lbls in pw_labels.items() if len(lbls) > 1}
 
-    # Step 4: Remove exact duplicate passwords (prevents train/test leakage)
-    before_dedup = len(df)
-    df = df.drop_duplicates(subset=["password"], keep="first").copy()
-    duplicates_removed = before_dedup - len(df)
+    # Deduplicate and remove conflicts
+    seen = set()
+    cleaned = []
+    conflicting_dropped = 0
+    duplicates_dropped = 0
 
-    # Step 5: Add human-readable strength label column for interpretability
-    df["strength_label"] = df["strength"].map(LABEL_MAP)
+    for pw, lbl in valid_records:
+        if pw in conflicting_pws:
+            conflicting_dropped += 1
+            continue
+        if pw in seen:
+            duplicates_dropped += 1
+            continue
+        seen.add(pw)
+        cleaned.append((pw, lbl, LABEL_MAP[lbl]))
 
-    # Step 6: Compute class distribution and imbalance ratio
-    class_counts = df["strength"].value_counts().sort_index().to_dict()
+    # Class distribution
+    counts = Counter(row[1] for row in cleaned)
+    total = len(cleaned)
     class_dist = {
-        LABEL_MAP[int(k)]: {
-            "label_id": int(k),
-            "count": int(v),
-            "percentage": round(100.0 * v / len(df), 2),
+        LABEL_MAP[k]: {
+            "label_id": k,
+            "count": counts[k],
+            "percentage": round(100.0 * counts[k] / total, 2),
         }
-        for k, v in class_counts.items()
+        for k in sorted(counts)
     }
-    imbalance_ratio = round(max(class_counts.values()) / min(class_counts.values()), 2)
+    imbalance_ratio = round(max(counts.values()) / min(counts.values()), 2)
 
-    # Step 7: Save cleaned dataset with full CSV quoting so embedded commas and
-    # literal strings like "nan" or "null" remain intact when reloaded.
-    df.to_csv(out_path, index=False, quoting=csv.QUOTE_ALL, encoding="utf-8")
+    # Write cleaned_data.csv with QUOTE_ALL so embedded commas stay intact
+    with open(out_path, "w", encoding="utf-8", newline="") as f:
+        writer = csv.writer(f, quoting=csv.QUOTE_ALL)
+        writer.writerow(["password", "strength", "strength_label"])
+        writer.writerows(cleaned)
 
     summary = {
         "raw_file": raw_path,
@@ -106,12 +116,12 @@ def preprocess_dataset(raw_path: str = RAW_DATA_PATH, out_path: str = CLEANED_DA
         "initial_rows": initial_rows,
         "rows_with_embedded_commas_recovered": meta["rows_with_embedded_commas_recovered"],
         "rows_without_comma_malformed": meta["rows_without_comma_malformed"],
-        "missing_values_dropped": missing_before,
-        "empty_passwords_dropped": empty_pw_removed,
-        "invalid_strength_labels_dropped": invalid_label_removed,
-        "conflicting_label_rows_dropped": conflicting_removed,
-        "duplicate_passwords_dropped": duplicates_removed,
-        "final_cleaned_rows": len(df),
+        "missing_values_dropped": missing_dropped,
+        "empty_passwords_dropped": empty_dropped,
+        "invalid_strength_labels_dropped": invalid_label_dropped,
+        "conflicting_label_rows_dropped": conflicting_dropped,
+        "duplicate_passwords_dropped": duplicates_dropped,
+        "final_cleaned_rows": total,
         "class_distribution": class_dist,
         "imbalance_ratio_max_to_min": imbalance_ratio,
     }
@@ -119,9 +129,9 @@ def preprocess_dataset(raw_path: str = RAW_DATA_PATH, out_path: str = CLEANED_DA
     with open(SUMMARY_PATH, "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=2)
 
-    print("=== PREPROCESSING COMPLETE ===")
+    print("=== PURE PYTHON PREPROCESSING COMPLETE ===")
     print(json.dumps(summary, indent=2))
-    return df
+    return summary
 
 
 if __name__ == "__main__":

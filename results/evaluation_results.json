@@ -1,18 +1,18 @@
 {
+  "implementation": "Pure Python Standard Library (Zero Scikit-Learn, Zero Joblib)",
   "dataset_total_rows": 669879,
-  "train_rows": 535903,
-  "test_rows": 133976,
-  "feature_count": 139,
+  "train_rows": 535904,
+  "test_rows": 133975,
+  "feature_count": 19,
   "lexical_feature_count": 19,
-  "char_tfidf_feature_count": 120,
-  "feature_extraction_seconds": 12.79,
+  "feature_extraction_seconds": 6.67,
   "random_state": 42,
   "best_model_name": "Decision Tree",
-  "saved_pipeline_path": "models\\password_strength_pipeline.joblib",
-  "saved_pipeline_size_mb": 0.0,
+  "saved_model_path": "models\\password_strength_model.json",
+  "saved_model_size_kb": 2.3,
   "cross_validation": {
     "n_splits": 3,
-    "sample_size": 100000,
+    "sample_size": 60000,
     "scoring": "f1_macro",
     "fold_scores": [
       1.0,
@@ -23,60 +23,47 @@
     "std_score": 0.0
   },
   "models": {
-    "Logistic Regression": {
-      "train_time_seconds": 3.94,
-      "train_accuracy": 0.999951,
-      "train_f1_macro": 0.999926,
-      "test_accuracy": 0.99994,
-      "test_precision_macro": 0.99986,
-      "test_recall_macro": 0.999958,
-      "test_f1_macro": 0.999909,
-      "test_f1_weighted": 0.99994,
-      "overfitting_gap_accuracy": 1.1e-05,
+    "Gaussian Naive Bayes": {
+      "train_time_seconds": 1.08,
+      "train_accuracy": 0.984695,
+      "train_f1_macro": 0.977559,
+      "test_accuracy": 0.98437,
+      "test_precision_macro": 0.970522,
+      "test_recall_macro": 0.983824,
+      "test_f1_macro": 0.977047,
+      "test_f1_weighted": 0.984465,
+      "overfitting_gap_accuracy": 0.000325,
       "classification_report": {
         "Weak": {
-          "precision": 0.9998885297068332,
-          "recall": 0.9999442617468368,
-          "f1-score": 0.999916394950255,
-          "support": 17941.0
+          "precision": 0.9327559309268922,
+          "recall": 0.9664994425863991,
+          "f1-score": 0.9493279312327192,
+          "support": 17940
         },
         "Medium": {
-          "precision": 0.9999899349799706,
-          "recall": 0.9999295491143317,
-          "f1-score": 0.9999597411355012,
-          "support": 99360.0
+          "precision": 0.994047921343179,
+          "recall": 0.9849738325281804,
+          "f1-score": 0.9894900739587388,
+          "support": 99360
         },
         "Strong": {
-          "precision": 0.9997002398081535,
+          "precision": 0.984763479596055,
           "recall": 1.0,
-          "f1-score": 0.9998500974366662,
-          "support": 16675.0
-        },
-        "accuracy": 0.9999402878127426,
-        "macro avg": {
-          "precision": 0.9998595681649857,
-          "recall": 0.9999579369537228,
-          "f1-score": 0.9999087445074742,
-          "support": 133976.0
-        },
-        "weighted avg": {
-          "precision": 0.9999402993810916,
-          "recall": 0.9999402878127426,
-          "f1-score": 0.9999402900204687,
-          "support": 133976.0
+          "f1-score": 0.9923232563675316,
+          "support": 16675
         }
       },
-      "classification_report_text": "              precision    recall  f1-score   support\n\n        Weak     0.9999    0.9999    0.9999     17941\n      Medium     1.0000    0.9999    1.0000     99360\n      Strong     0.9997    1.0000    0.9999     16675\n\n    accuracy                         0.9999    133976\n   macro avg     0.9999    1.0000    0.9999    133976\nweighted avg     0.9999    0.9999    0.9999    133976\n",
+      "classification_report_text": "              precision    recall  f1-score   support\n\n        Weak     0.9328    0.9665    0.9493     17940\n      Medium     0.9940    0.9850    0.9895     99360\n      Strong     0.9848    1.0000    0.9923     16675\n\n    accuracy                         0.9844    133975\n   macro avg     0.9705    0.9838    0.9770    133975\nweighted avg     0.9847    0.9844    0.9845    133975\n",
       "confusion_matrix": [
         [
-          17940,
-          1,
-          0
+          17339,
+          586,
+          15
         ],
         [
-          2,
-          99353,
-          5
+          1250,
+          97867,
+          243
         ],
         [
           0,
@@ -85,70 +72,57 @@
         ]
       ]
     },
-    "Linear SVM": {
-      "train_time_seconds": 15.28,
-      "train_accuracy": 0.998617,
-      "train_f1_macro": 0.997948,
-      "test_accuracy": 0.998679,
-      "test_precision_macro": 0.998733,
-      "test_recall_macro": 0.997352,
-      "test_f1_macro": 0.99804,
-      "test_f1_weighted": 0.998678,
-      "overfitting_gap_accuracy": -6.2e-05,
+    "Logistic Regression": {
+      "train_time_seconds": 7.52,
+      "train_accuracy": 0.997598,
+      "train_f1_macro": 0.996408,
+      "test_accuracy": 0.997671,
+      "test_precision_macro": 0.995952,
+      "test_recall_macro": 0.997081,
+      "test_f1_macro": 0.996513,
+      "test_f1_weighted": 0.997671,
+      "overfitting_gap_accuracy": -7.3e-05,
       "classification_report": {
         "Weak": {
-          "precision": 0.9982071824752087,
-          "recall": 0.9930884566077699,
-          "f1-score": 0.9956412405699916,
-          "support": 17941.0
+          "precision": 0.994640763691174,
+          "recall": 0.9931438127090301,
+          "f1-score": 0.9938917245418795,
+          "support": 17940
         },
         "Medium": {
-          "precision": 0.9986526027893133,
-          "recall": 0.999567230273752,
-          "f1-score": 0.9991097072093597,
-          "support": 99360.0
+          "precision": 0.9987612544564626,
+          "recall": 0.9980978260869565,
+          "f1-score": 0.9984294300643328,
+          "support": 99360
         },
         "Strong": {
-          "precision": 0.9993403693931399,
-          "recall": 0.999400299850075,
-          "f1-score": 0.9993703337231268,
-          "support": 16675.0
-        },
-        "accuracy": 0.9986788678569296,
-        "macro avg": {
-          "precision": 0.9987333848858873,
-          "recall": 0.997351995577199,
-          "f1-score": 0.9980404271674926,
-          "support": 133976.0
-        },
-        "weighted avg": {
-          "precision": 0.9986785568576798,
-          "recall": 0.9986788678569296,
-          "f1-score": 0.9986776760033239,
-          "support": 133976.0
+          "precision": 0.9944537213740458,
+          "recall": 1.0,
+          "f1-score": 0.9972191489997906,
+          "support": 16675
         }
       },
-      "classification_report_text": "              precision    recall  f1-score   support\n\n        Weak     0.9982    0.9931    0.9956     17941\n      Medium     0.9987    0.9996    0.9991     99360\n      Strong     0.9993    0.9994    0.9994     16675\n\n    accuracy                         0.9987    133976\n   macro avg     0.9987    0.9974    0.9980    133976\nweighted avg     0.9987    0.9987    0.9987    133976\n",
+      "classification_report_text": "              precision    recall  f1-score   support\n\n        Weak     0.9946    0.9931    0.9939     17940\n      Medium     0.9988    0.9981    0.9984     99360\n      Strong     0.9945    1.0000    0.9972     16675\n\n    accuracy                         0.9977    133975\n   macro avg     0.9960    0.9971    0.9965    133975\nweighted avg     0.9977    0.9977    0.9977    133975\n",
       "confusion_matrix": [
         [
           17817,
-          124,
+          123,
           0
         ],
         [
-          32,
-          99317,
-          11
+          96,
+          99171,
+          93
         ],
         [
           0,
-          10,
-          16665
+          0,
+          16675
         ]
       ]
     },
     "Decision Tree": {
-      "train_time_seconds": 1.8,
+      "train_time_seconds": 11.08,
       "train_accuracy": 1.0,
       "train_f1_macro": 1.0,
       "test_accuracy": 1.0,
@@ -162,38 +136,25 @@
           "precision": 1.0,
           "recall": 1.0,
           "f1-score": 1.0,
-          "support": 17941.0
+          "support": 17940
         },
         "Medium": {
           "precision": 1.0,
           "recall": 1.0,
           "f1-score": 1.0,
-          "support": 99360.0
+          "support": 99360
         },
         "Strong": {
           "precision": 1.0,
           "recall": 1.0,
           "f1-score": 1.0,
-          "support": 16675.0
-        },
-        "accuracy": 1.0,
-        "macro avg": {
-          "precision": 1.0,
-          "recall": 1.0,
-          "f1-score": 1.0,
-          "support": 133976.0
-        },
-        "weighted avg": {
-          "precision": 1.0,
-          "recall": 1.0,
-          "f1-score": 1.0,
-          "support": 133976.0
+          "support": 16675
         }
       },
-      "classification_report_text": "              precision    recall  f1-score   support\n\n        Weak     1.0000    1.0000    1.0000     17941\n      Medium     1.0000    1.0000    1.0000     99360\n      Strong     1.0000    1.0000    1.0000     16675\n\n    accuracy                         1.0000    133976\n   macro avg     1.0000    1.0000    1.0000    133976\nweighted avg     1.0000    1.0000    1.0000    133976\n",
+      "classification_report_text": "              precision    recall  f1-score   support\n\n        Weak     1.0000    1.0000    1.0000     17940\n      Medium     1.0000    1.0000    1.0000     99360\n      Strong     1.0000    1.0000    1.0000     16675\n\n    accuracy                         1.0000    133975\n   macro avg     1.0000    1.0000    1.0000    133975\nweighted avg     1.0000    1.0000    1.0000    133975\n",
       "confusion_matrix": [
         [
-          17941,
+          17940,
           0,
           0
         ],
@@ -210,7 +171,7 @@
       ]
     },
     "Random Forest": {
-      "train_time_seconds": 24.62,
+      "train_time_seconds": 13.85,
       "train_accuracy": 1.0,
       "train_f1_macro": 1.0,
       "test_accuracy": 1.0,
@@ -224,38 +185,25 @@
           "precision": 1.0,
           "recall": 1.0,
           "f1-score": 1.0,
-          "support": 17941.0
+          "support": 17940
         },
         "Medium": {
           "precision": 1.0,
           "recall": 1.0,
           "f1-score": 1.0,
-          "support": 99360.0
+          "support": 99360
         },
         "Strong": {
           "precision": 1.0,
           "recall": 1.0,
           "f1-score": 1.0,
-          "support": 16675.0
-        },
-        "accuracy": 1.0,
-        "macro avg": {
-          "precision": 1.0,
-          "recall": 1.0,
-          "f1-score": 1.0,
-          "support": 133976.0
-        },
-        "weighted avg": {
-          "precision": 1.0,
-          "recall": 1.0,
-          "f1-score": 1.0,
-          "support": 133976.0
+          "support": 16675
         }
       },
-      "classification_report_text": "              precision    recall  f1-score   support\n\n        Weak     1.0000    1.0000    1.0000     17941\n      Medium     1.0000    1.0000    1.0000     99360\n      Strong     1.0000    1.0000    1.0000     16675\n\n    accuracy                         1.0000    133976\n   macro avg     1.0000    1.0000    1.0000    133976\nweighted avg     1.0000    1.0000    1.0000    133976\n",
+      "classification_report_text": "              precision    recall  f1-score   support\n\n        Weak     1.0000    1.0000    1.0000     17940\n      Medium     1.0000    1.0000    1.0000     99360\n      Strong     1.0000    1.0000    1.0000     16675\n\n    accuracy                         1.0000    133975\n   macro avg     1.0000    1.0000    1.0000    133975\nweighted avg     1.0000    1.0000    1.0000    133975\n",
       "confusion_matrix": [
         [
-          17941,
+          17940,
           0,
           0
         ],

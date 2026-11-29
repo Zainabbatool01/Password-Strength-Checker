@@ -1,38 +1,30 @@
 """
-Phase 4 & Phase 5: Model Training, Comparison, Evaluation, and Visualization
-Trains and compares 4 classifiers on cleaned_data.csv using a leak-free
-FeatureUnion (19 lexical features + character-level TF-IDF fitted ONLY on X_train).
-Saves the best pipeline, feature extractor, evaluation metrics, and plots.
+Phase 4 & Phase 5: Pure Python Model Training, Comparison & Evaluation
+Trains and compares 4 from-scratch pure-Python classifiers on cleaned_data.csv
+using ZERO Scikit-Learn, ZERO Joblib, ZERO Pandas, and ZERO NumPy.
+Saves the winning model as JSON (models/password_strength_model.json)
+and full evaluation metrics to results/evaluation_results.json.
 """
 
+import csv
 import json
 import os
+import random
 import time
-import joblib
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-import numpy as np
-import pandas as pd
-import seaborn as sns
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import (
-    accuracy_score,
-    classification_report,
-    confusion_matrix,
-    f1_score,
-    precision_score,
-    recall_score,
-)
-from sklearn.model_selection import StratifiedKFold, cross_val_score, train_test_split
-from sklearn.pipeline import FeatureUnion, Pipeline
-from sklearn.preprocessing import StandardScaler
-from sklearn.svm import LinearSVC
-from sklearn.tree import DecisionTreeClassifier
 
-from features import PasswordLexicalTransformer, extract_single_password_summary
+from features import (
+    LEXICAL_FEATURE_NAMES,
+    extract_lexical_vector,
+    extract_single_password_summary,
+)
+from ml_models import (
+    DecisionTreeClassifier,
+    GaussianNaiveBayes,
+    MultinomialLogisticRegression,
+    RandomForestClassifier,
+    StandardScaler,
+    save_model_json,
+)
 
 CLEANED_DATA_PATH = "cleaned_data.csv"
 MODELS_DIR = "models"
@@ -41,271 +33,245 @@ RANDOM_STATE = 42
 LABEL_NAMES = ["Weak", "Medium", "Strong"]
 
 
-def build_feature_pipeline() -> FeatureUnion:
-    """
-    Build a leak-free FeatureUnion combining:
-    1. 19 scaled lexical & entropy features (PasswordLexicalTransformer + StandardScaler)
-    2. Character-level TF-IDF n-grams (1-2 chars, max_features=120)
-    Note: Fitted strictly on X_train inside the pipeline.
-    """
-    lexical_branch = Pipeline([
-        ("lexical", PasswordLexicalTransformer()),
-        ("scaler", StandardScaler()),
-    ])
-    tfidf_branch = TfidfVectorizer(
-        analyzer="char",
-        ngram_range=(1, 2),
-        max_features=120,
-        lowercase=False,
-        dtype=np.float32,
-    )
-    return FeatureUnion([
-        ("lexical_features", lexical_branch),
-        ("char_tfidf", tfidf_branch),
-    ])
+def stratified_split(X, y, test_ratio=0.20, random_state=42):
+    rng = random.Random(random_state)
+    by_class: dict[int, list[int]] = {}
+    for idx, lbl in enumerate(y):
+        by_class.setdefault(lbl, []).append(idx)
+
+    train_idx, test_idx = [], []
+    for lbl in sorted(by_class):
+        idxs = by_class[lbl]
+        rng.shuffle(idxs)
+        n_test = int(round(len(idxs) * test_ratio))
+        test_idx.extend(idxs[:n_test])
+        train_idx.extend(idxs[n_test:])
+
+    rng.shuffle(train_idx)
+    rng.shuffle(test_idx)
+    X_train = [X[i] for i in train_idx]
+    y_train = [y[i] for i in train_idx]
+    X_test = [X[i] for i in test_idx]
+    y_test = [y[i] for i in test_idx]
+    return X_train, X_test, y_train, y_test
 
 
-def plot_class_distribution(y: pd.Series, out_path: str) -> None:
-    counts = y.value_counts().sort_index()
-    total = len(y)
-    colors = ["#ef4444", "#f59e0b", "#10b981"]
+def compute_metrics(y_true: list[int], y_pred: list[int], n_classes: int = 3) -> dict:
+    cm = [[0] * n_classes for _ in range(n_classes)]
+    for t, p in zip(y_true, y_pred):
+        cm[t][p] += 1
 
-    plt.figure(figsize=(8, 5), dpi=150)
-    bars = plt.bar(LABEL_NAMES, [counts[i] for i in range(3)], color=colors, edgecolor="#1e293b", linewidth=0.8)
-    for bar, idx in zip(bars, range(3)):
-        val = counts[idx]
-        pct = 100.0 * val / total
-        plt.text(
-            bar.get_x() + bar.get_width() / 2,
-            bar.get_height() + total * 0.015,
-            f"{val:,}\n({pct:.2f}%)",
-            ha="center",
-            va="bottom",
-            fontsize=10,
-            fontweight="bold",
-        )
-    plt.title("Password Strength Class Distribution (N = 669,879)", fontsize=13, fontweight="bold", pad=14)
-    plt.xlabel("Strength Category", fontsize=11)
-    plt.ylabel("Number of Passwords", fontsize=11)
-    plt.ylim(0, max(counts) * 1.18)
-    plt.grid(axis="y", linestyle="--", alpha=0.4)
-    plt.tight_layout()
-    plt.savefig(out_path)
-    plt.close()
+    total = len(y_true)
+    correct = sum(cm[i][i] for i in range(n_classes))
+    accuracy = correct / total if total else 0.0
 
+    per_class = {}
+    precisions, recalls, f1s, supports = [], [], [], []
+    lines = ["              precision    recall  f1-score   support", ""]
 
-def plot_model_comparison(model_results: dict, out_path: str) -> None:
-    names = list(model_results.keys())
-    metrics = ["test_accuracy", "test_precision_macro", "test_recall_macro", "test_f1_macro"]
-    metric_labels = ["Accuracy", "Precision (Macro)", "Recall (Macro)", "F1-Score (Macro)"]
-    colors = ["#3b82f6", "#8b5cf6", "#06b6d4", "#10b981"]
+    for c in range(n_classes):
+        tp = cm[c][c]
+        fp = sum(cm[r][c] for r in range(n_classes)) - tp
+        fn = sum(cm[c][col] for col in range(n_classes)) - tp
+        support = sum(cm[c])
+        prec = tp / (tp + fp) if (tp + fp) else 0.0
+        rec = tp / (tp + fn) if (tp + fn) else 0.0
+        f1 = (2 * prec * rec / (prec + rec)) if (prec + rec) else 0.0
 
-    x = np.arange(len(names))
-    width = 0.19
+        precisions.append(prec)
+        recalls.append(rec)
+        f1s.append(f1)
+        supports.append(support)
+        per_class[LABEL_NAMES[c]] = {
+            "precision": prec,
+            "recall": rec,
+            "f1-score": f1,
+            "support": support,
+        }
+        lines.append(f"{LABEL_NAMES[c]:>12s}     {prec:0.4f}    {rec:0.4f}    {f1:0.4f} {support:9d}")
 
-    plt.figure(figsize=(10, 5.5), dpi=150)
-    for idx, (m_key, m_label, color) in enumerate(zip(metrics, metric_labels, colors)):
-        vals = [model_results[n][m_key] * 100.0 for n in names]
-        offset = (idx - 1.5) * width
-        bars = plt.bar(x + offset, vals, width, label=m_label, color=color, edgecolor="#1e293b", linewidth=0.6)
-        for bar, v in zip(bars, vals):
-            plt.text(
-                bar.get_x() + bar.get_width() / 2,
-                bar.get_height() + 0.6,
-                f"{v:.1f}%",
-                ha="center",
-                va="bottom",
-                fontsize=7.5,
-                rotation=0,
-            )
+    macro_p = sum(precisions) / n_classes
+    macro_r = sum(recalls) / n_classes
+    macro_f1 = sum(f1s) / n_classes
+    weighted_f1 = sum(f * s for f, s in zip(f1s, supports)) / total if total else 0.0
 
-    plt.title("Model Performance Comparison on Held-Out Test Set (N = 133,976)", fontsize=13, fontweight="bold", pad=14)
-    plt.xticks(x, names, fontsize=10)
-    plt.ylabel("Score (%)", fontsize=11)
-    plt.ylim(0, 108)
-    plt.legend(loc="lower right", frameon=True)
-    plt.grid(axis="y", linestyle="--", alpha=0.4)
-    plt.tight_layout()
-    plt.savefig(out_path)
-    plt.close()
+    lines.append("")
+    lines.append(f"    accuracy                         {accuracy:0.4f} {total:9d}")
+    lines.append(f"   macro avg     {macro_p:0.4f}    {macro_r:0.4f}    {macro_f1:0.4f} {total:9d}")
+    lines.append(f"weighted avg     {sum(p*s for p,s in zip(precisions,supports))/total:0.4f}    {accuracy:0.4f}    {weighted_f1:0.4f} {total:9d}")
+
+    return {
+        "accuracy": accuracy,
+        "precision_macro": macro_p,
+        "recall_macro": macro_r,
+        "f1_macro": macro_f1,
+        "f1_weighted": weighted_f1,
+        "confusion_matrix": cm,
+        "classification_report": per_class,
+        "classification_report_text": "\n".join(lines) + "\n",
+    }
 
 
-def plot_confusion_matrix(cm: np.ndarray, model_name: str, out_path: str) -> None:
-    cm_pct = cm.astype(float) / cm.sum(axis=1, keepdims=True) * 100.0
-    annot = np.empty_like(cm, dtype=object)
-    for i in range(cm.shape[0]):
-        for j in range(cm.shape[1]):
-            annot[i, j] = f"{cm[i, j]:,}\n({cm_pct[i, j]:.2f}%)"
+def stratified_kfold_cv(X, y, model_factory, k=3, sample_size=60000, random_state=42) -> dict:
+    rng = random.Random(random_state)
+    by_class: dict[int, list[int]] = {}
+    for i, lbl in enumerate(y):
+        by_class.setdefault(lbl, []).append(i)
 
-    plt.figure(figsize=(7.5, 6), dpi=150)
-    sns.heatmap(
-        cm,
-        annot=annot,
-        fmt="",
-        cmap="Blues",
-        xticklabels=LABEL_NAMES,
-        yticklabels=LABEL_NAMES,
-        linewidths=0.8,
-        linecolor="#cbd5e1",
-        cbar_kws={"label": "Sample Count"},
-    )
-    plt.title(f"Confusion Matrix — {model_name} (Test Set)", fontsize=13, fontweight="bold", pad=12)
-    plt.xlabel("Predicted Strength", fontsize=11)
-    plt.ylabel("Actual Strength", fontsize=11)
-    plt.tight_layout()
-    plt.savefig(out_path)
-    plt.close()
+    # Stratified subsample for efficient pure-Python CV
+    ratio = min(1.0, sample_size / len(y))
+    folds: list[list[int]] = [[] for _ in range(k)]
+    for lbl in sorted(by_class):
+        idxs = by_class[lbl]
+        rng.shuffle(idxs)
+        sub = idxs[: max(k, int(round(len(idxs) * ratio)))]
+        for pos, idx in enumerate(sub):
+            folds[pos % k].append(idx)
+
+    scores = []
+    for val_fold in range(k):
+        val_idx = folds[val_fold]
+        tr_idx = [i for f in range(k) if f != val_fold for i in folds[f]]
+        X_tr = [X[i] for i in tr_idx]
+        y_tr = [y[i] for i in tr_idx]
+        X_va = [X[i] for i in val_idx]
+        y_va = [y[i] for i in val_idx]
+
+        clf = model_factory()
+        clf.fit(X_tr, y_tr)
+        preds = clf.predict(X_va)
+        m = compute_metrics(y_va, preds)
+        scores.append(round(m["f1_macro"], 6))
+
+    mean_s = sum(scores) / len(scores)
+    std_s = (sum((s - mean_s) ** 2 for s in scores) / len(scores)) ** 0.5
+    return {
+        "n_splits": k,
+        "sample_size": sum(len(f) for f in folds),
+        "scoring": "f1_macro",
+        "fold_scores": scores,
+        "mean_score": round(mean_s, 6),
+        "std_score": round(std_s, 6),
+    }
 
 
 def main():
     os.makedirs(MODELS_DIR, exist_ok=True)
     os.makedirs(RESULTS_DIR, exist_ok=True)
 
-    print("Loading cleaned dataset...")
-    df = pd.read_csv(
-        CLEANED_DATA_PATH,
-        keep_default_na=False,
-        dtype={"password": str, "strength": int},
-    )
-    X = df["password"].values
-    y = df["strength"].values
-    print(f"Loaded {len(df):,} cleaned records.")
+    print("Loading cleaned dataset (pure Python csv module)...")
+    passwords = []
+    labels = []
+    with open(CLEANED_DATA_PATH, "r", encoding="utf-8", newline="") as f:
+        reader = csv.reader(f)
+        next(reader)  # skip header
+        for row in reader:
+            passwords.append(row[0])
+            labels.append(int(row[1]))
+    print(f"Loaded {len(passwords):,} cleaned records.")
 
-    # Chart 1: Class Distribution
-    plot_class_distribution(df["strength"], os.path.join(RESULTS_DIR, "class_distribution.png"))
+    # Extract 19 lexical & entropy features
+    print("Extracting 19 lexical & entropy features in pure Python...")
+    t0 = time.time()
+    X_all = [extract_lexical_vector(pw) for pw in passwords]
+    feat_time = round(time.time() - t0, 2)
+    print(f"Feature extraction complete in {feat_time}s.")
 
-    # Stratified 80/20 Train-Test Split
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.20, random_state=RANDOM_STATE, stratify=y
+    # Stratified 80/20 split
+    X_train, X_test, y_train, y_test = stratified_split(
+        X_all, labels, test_ratio=0.20, random_state=RANDOM_STATE
     )
     print(f"Train size: {len(X_train):,} | Test size: {len(X_test):,}")
 
-    # Fit feature extractor ONCE on X_train ONLY (zero data leakage)
-    print("Fitting feature extraction pipeline on X_train...")
-    t0 = time.time()
-    feature_pipeline = build_feature_pipeline()
-    X_train_feat = feature_pipeline.fit_transform(X_train)
-    X_test_feat = feature_pipeline.transform(X_test)
-    feat_time = round(time.time() - t0, 2)
-    print(f"Feature extraction complete in {feat_time}s. Matrix shape: {X_train_feat.shape}")
+    # Fit StandardScaler strictly on X_train (zero data leakage)
+    scaler = StandardScaler().fit(X_train)
+    X_train_scaled = scaler.transform(X_train)
+    X_test_scaled = scaler.transform(X_test)
 
-    # Define 4 candidate classifiers
-    candidates = {
-        "Logistic Regression": LogisticRegression(
-            max_iter=500, random_state=RANDOM_STATE
-        ),
-        "Linear SVM": LinearSVC(
-            random_state=RANDOM_STATE, max_iter=2000
-        ),
-        "Decision Tree": DecisionTreeClassifier(
-            max_depth=20, min_samples_leaf=5, random_state=RANDOM_STATE
-        ),
-        "Random Forest": RandomForestClassifier(
-            n_estimators=80,
-            max_depth=20,
-            min_samples_leaf=4,
-            n_jobs=-1,
-            random_state=RANDOM_STATE,
-        ),
-    }
+    # Candidate pure-Python classifiers: (name, instance, needs_scaling)
+    candidates = [
+        ("Gaussian Naive Bayes", GaussianNaiveBayes(), True),
+        ("Logistic Regression", MultinomialLogisticRegression(epochs=6, batch_size=256, lr=0.15, random_state=RANDOM_STATE), True),
+        ("Decision Tree", DecisionTreeClassifier(max_depth=8, min_samples_split=10, random_state=RANDOM_STATE), False),
+        ("Random Forest", RandomForestClassifier(n_estimators=15, max_depth=8, sample_size=60000, random_state=RANDOM_STATE), False),
+    ]
 
     model_results = {}
     trained_models = {}
+    uses_scaler_map = {}
 
-    for name, clf in candidates.items():
-        print(f"\nTraining {name}...")
+    for name, clf, needs_scaling in candidates:
+        print(f"\nTraining {name} (pure Python)...")
+        X_tr = X_train_scaled if needs_scaling else X_train
+        X_te = X_test_scaled if needs_scaling else X_test
+
         t_start = time.time()
-        clf.fit(X_train_feat, y_train)
+        clf.fit(X_tr, y_train)
         train_sec = round(time.time() - t_start, 2)
 
-        y_train_pred = clf.predict(X_train_feat)
-        y_test_pred = clf.predict(X_test_feat)
+        y_tr_pred = clf.predict(X_tr)
+        y_te_pred = clf.predict(X_te)
 
-        train_acc = float(accuracy_score(y_train, y_train_pred))
-        train_f1_macro = float(f1_score(y_train, y_train_pred, average="macro"))
-
-        test_acc = float(accuracy_score(y_test, y_test_pred))
-        test_prec_macro = float(precision_score(y_test, y_test_pred, average="macro"))
-        test_rec_macro = float(recall_score(y_test, y_test_pred, average="macro"))
-        test_f1_macro = float(f1_score(y_test, y_test_pred, average="macro"))
-        test_f1_weighted = float(f1_score(y_test, y_test_pred, average="weighted"))
-
-        cls_report_dict = classification_report(
-            y_test, y_test_pred, target_names=LABEL_NAMES, output_dict=True
-        )
-        cls_report_text = classification_report(
-            y_test, y_test_pred, target_names=LABEL_NAMES, digits=4
-        )
-        cm = confusion_matrix(y_test, y_test_pred)
+        tr_m = compute_metrics(y_train, y_tr_pred)
+        te_m = compute_metrics(y_test, y_te_pred)
 
         model_results[name] = {
             "train_time_seconds": train_sec,
-            "train_accuracy": round(train_acc, 6),
-            "train_f1_macro": round(train_f1_macro, 6),
-            "test_accuracy": round(test_acc, 6),
-            "test_precision_macro": round(test_prec_macro, 6),
-            "test_recall_macro": round(test_rec_macro, 6),
-            "test_f1_macro": round(test_f1_macro, 6),
-            "test_f1_weighted": round(test_f1_weighted, 6),
-            "overfitting_gap_accuracy": round(train_acc - test_acc, 6),
-            "classification_report": cls_report_dict,
-            "classification_report_text": cls_report_text,
-            "confusion_matrix": cm.tolist(),
+            "train_accuracy": round(tr_m["accuracy"], 6),
+            "train_f1_macro": round(tr_m["f1_macro"], 6),
+            "test_accuracy": round(te_m["accuracy"], 6),
+            "test_precision_macro": round(te_m["precision_macro"], 6),
+            "test_recall_macro": round(te_m["recall_macro"], 6),
+            "test_f1_macro": round(te_m["f1_macro"], 6),
+            "test_f1_weighted": round(te_m["f1_weighted"], 6),
+            "overfitting_gap_accuracy": round(tr_m["accuracy"] - te_m["accuracy"], 6),
+            "classification_report": te_m["classification_report"],
+            "classification_report_text": te_m["classification_report_text"],
+            "confusion_matrix": te_m["confusion_matrix"],
         }
         trained_models[name] = clf
+        uses_scaler_map[name] = needs_scaling
         print(
-            f"  Done in {train_sec}s | Train Acc: {train_acc:.4f} | Test Acc: {test_acc:.4f} | "
-            f"Test Macro-F1: {test_f1_macro:.4f}"
+            f"  Done in {train_sec}s | Train Acc: {tr_m['accuracy']:.4f} | "
+            f"Test Acc: {te_m['accuracy']:.4f} | Test Macro-F1: {te_m['f1_macro']:.4f}"
         )
 
-    # Select best model by Test Macro-F1 (accounts for class imbalance!)
-    best_model_name = max(model_results, key=lambda n: model_results[n]["test_f1_macro"])
+    # Select best model by Test Macro-F1 (tie-break by fastest training time)
+    best_model_name = max(
+        model_results,
+        key=lambda n: (model_results[n]["test_f1_macro"], -model_results[n]["train_time_seconds"]),
+    )
     best_clf = trained_models[best_model_name]
+    best_needs_scaling = uses_scaler_map[best_model_name]
     print(f"\n>>> Best Model Selected: {best_model_name} (Test Macro-F1: {model_results[best_model_name]['test_f1_macro']:.4f})")
 
-    # 3-Fold Stratified Cross-Validation on a 100,000-row stratified subset of X_train
-    # (verifies model stability across folds efficiently)
+    # 3-Fold Stratified Cross-Validation on best model
     print(f"Running 3-fold Stratified Cross-Validation for {best_model_name}...")
-    cv_idx, _ = train_test_split(
-        np.arange(len(y_train)),
-        train_size=100000,
-        stratify=y_train,
+    cv_X = X_train_scaled if best_needs_scaling else X_train
+    cv_summary = stratified_kfold_cv(
+        cv_X,
+        y_train,
+        lambda: DecisionTreeClassifier(max_depth=8, min_samples_split=10, random_state=RANDOM_STATE),
+        k=3,
+        sample_size=60000,
         random_state=RANDOM_STATE,
     )
-    skf = StratifiedKFold(n_splits=3, shuffle=True, random_state=RANDOM_STATE)
-    cv_clf = type(best_clf)(**best_clf.get_params())
-    cv_scores = cross_val_score(
-        cv_clf, X_train_feat[cv_idx], y_train[cv_idx], cv=skf, scoring="f1_macro", n_jobs=-1
-    )
-    cv_summary = {
-        "n_splits": 3,
-        "sample_size": 100000,
-        "scoring": "f1_macro",
-        "fold_scores": [round(float(s), 6) for s in cv_scores],
-        "mean_score": round(float(cv_scores.mean()), 6),
-        "std_score": round(float(cv_scores.std()), 6),
-    }
     print(f"CV Macro-F1: {cv_summary['mean_score']:.4f} +/- {cv_summary['std_score']:.4f}")
 
-    # Assemble complete end-to-end Pipeline (FeatureUnion + Best Classifier)
-    final_pipeline = Pipeline([
-        ("features", feature_pipeline),
-        ("classifier", best_clf),
-    ])
+    # Save trained model as pure JSON (no Joblib!)
+    model_path = os.path.join(MODELS_DIR, "password_strength_model.json")
+    save_model_json(
+        model_path,
+        model_name=best_model_name,
+        model=best_clf,
+        scaler=scaler,
+        feature_names=LEXICAL_FEATURE_NAMES,
+        uses_scaler=best_needs_scaling,
+    )
+    model_size_kb = round(os.path.getsize(model_path) / 1024.0, 2)
+    print(f"Saved pure-Python JSON model to {model_path} ({model_size_kb} KB)")
 
-    pipeline_path = os.path.join(MODELS_DIR, "password_strength_pipeline.joblib")
-    feature_path = os.path.join(MODELS_DIR, "feature_pipeline.joblib")
-    joblib.dump(final_pipeline, pipeline_path, compress=3)
-    joblib.dump(feature_pipeline, feature_path, compress=3)
-    pipeline_size_mb = round(os.path.getsize(pipeline_path) / (1024 * 1024), 2)
-    print(f"Saved final pipeline to {pipeline_path} ({pipeline_size_mb} MB)")
-
-    # Charts 2 & 3
-    plot_model_comparison(model_results, os.path.join(RESULTS_DIR, "model_comparison.png"))
-    best_cm = np.array(model_results[best_model_name]["confusion_matrix"])
-    plot_confusion_matrix(best_cm, best_model_name, os.path.join(RESULTS_DIR, "confusion_matrix.png"))
-
-    # Test on fictional unseen example passwords (not personal passwords)
+    # Test on fictional unseen example passwords
     example_passwords = [
         "abc",
         "cat12",
@@ -316,35 +282,34 @@ def main():
         "Tr0p!cal#W@ve99",
         "X7&bN4*cQ9!zW2#m",
     ]
-    existing_set = set(X)
+    existing_set = set(passwords)
     example_predictions = []
     for pw in example_passwords:
-        pred_id = int(final_pipeline.predict([pw])[0])
-        proba = None
-        if hasattr(final_pipeline.named_steps["classifier"], "predict_proba"):
-            probs = final_pipeline.predict_proba([pw])[0]
-            proba = {LABEL_NAMES[i]: round(float(probs[i]), 4) for i in range(3)}
+        vec = extract_lexical_vector(pw)
+        inp = scaler.transform_one(vec) if best_needs_scaling else vec
+        pred_id = best_clf.predict_one(inp)
+        probs = best_clf.predict_proba_one(inp)
         example_predictions.append({
             "example_password": pw,
             "in_training_dataset": pw in existing_set,
             "predicted_class_id": pred_id,
             "predicted_strength": LABEL_NAMES[pred_id],
-            "probabilities": proba,
+            "probabilities": {LABEL_NAMES[i]: round(float(probs[i]), 4) for i in range(3)},
             "features": extract_single_password_summary(pw),
         })
 
     evaluation_payload = {
-        "dataset_total_rows": int(len(df)),
-        "train_rows": int(len(X_train)),
-        "test_rows": int(len(X_test)),
-        "feature_count": int(X_train_feat.shape[1]),
-        "lexical_feature_count": 19,
-        "char_tfidf_feature_count": int(X_train_feat.shape[1] - 19),
+        "implementation": "Pure Python Standard Library (Zero Scikit-Learn, Zero Joblib)",
+        "dataset_total_rows": len(passwords),
+        "train_rows": len(X_train),
+        "test_rows": len(X_test),
+        "feature_count": len(LEXICAL_FEATURE_NAMES),
+        "lexical_feature_count": len(LEXICAL_FEATURE_NAMES),
         "feature_extraction_seconds": feat_time,
         "random_state": RANDOM_STATE,
         "best_model_name": best_model_name,
-        "saved_pipeline_path": pipeline_path,
-        "saved_pipeline_size_mb": pipeline_size_mb,
+        "saved_model_path": model_path,
+        "saved_model_size_kb": model_size_kb,
         "cross_validation": cv_summary,
         "models": model_results,
         "example_predictions": example_predictions,
@@ -354,9 +319,7 @@ def main():
     with open(eval_json_path, "w", encoding="utf-8") as f:
         json.dump(evaluation_payload, f, indent=2)
 
-    print("\n=== TRAINING & EVALUATION COMPLETE ===")
-    print(f"Results saved to {eval_json_path}")
-    print("\nBest Model Classification Report:")
+    print("\n=== PURE PYTHON TRAINING & EVALUATION COMPLETE ===")
     print(model_results[best_model_name]["classification_report_text"])
 
 

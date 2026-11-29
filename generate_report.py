@@ -267,12 +267,12 @@ def build_report(github_url: str | None = None) -> None:
     doc.add_paragraph()
 
     meta_rows = [
-        ["Project Title", "Password Strength Checker (ML + Flask Web App)"],
+        ["Project Title", "Password Strength Checker (Pure Python ML + HTML/CSS/JS)"],
         ["Dataset Analyzed", f"data.csv ({ds_stats['total_rows']:,} Password Records, 3 Strength Classes)"],
-        ["Selected Best Model", f"{best_name} (Test Accuracy: {best_metrics['test_accuracy']*100:.2f}%, Macro-F1: {best_metrics['test_f1_macro']*100:.2f}%)"],
-        ["Technology Stack", "Python 3.12, Pandas, Scikit-Learn, Joblib, Flask, HTML5, CSS3, JavaScript"],
+        ["Selected Best Model", f"{best_name} (Pure Python CART, Test Acc: {best_metrics['test_accuracy']*100:.2f}%, Macro-F1: {best_metrics['test_f1_macro']*100:.2f}%)"],
+        ["Technology Stack", "Frontend: Pure HTML5, CSS3, JavaScript | Backend & ML: Pure Python 3.12 Standard Library (Zero Flask/Scikit-Learn/Joblib)"],
         ["Date", datetime.now().strftime("%B %d, %Y")],
-        ["GitHub Repository", github_url if github_url else "Pending GitHub upload (updated in Phase 12)"],
+        ["GitHub Repository", github_url if github_url else "Pending GitHub upload"],
     ]
     add_styled_table(doc, ["Project Metadata", "Details"], meta_rows)
 
@@ -459,14 +459,12 @@ def build_report(github_url: str | None = None) -> None:
     # =========================================================================
     add_section_heading(doc, 10, "Tools and Technologies")
     tech_rows = [
-        ["Programming Language", "Python 3.12.10", "Core ML pipeline, preprocessing, backend API, and report generation"],
-        ["Data Processing", "Pandas 3.1.1, NumPy 2.5.5", "Tabular data loading, cleaning, and vectorized numerical arrays"],
-        ["Machine Learning", "Scikit-Learn 1.9.1", "FeatureUnion, TF-IDF, StandardScaler, classifiers, CV, and metrics"],
-        ["Model Persistence", "Joblib 1.6.0", "Compressed serialization of the end-to-end scikit-learn pipeline"],
-        ["Visualization", "Matplotlib 3.11.2, Seaborn 0.13.2", "Class distribution, model comparison, and confusion matrix plots"],
-        ["Web Backend", "Flask 3.1.3", "HTTP server rendering templates and exposing POST /predict JSON API"],
-        ["Web Frontend", "HTML5, CSS3, JavaScript (ES6)", "Responsive user interface and asynchronous fetch() API communication"],
-        ["Documentation & VCS", "python-docx 1.2.0, Git, GitHub", "Automated Word report generation and source version control"],
+        ["Frontend", "HTML5, CSS3, Vanilla JavaScript (ES6)", "Plain standalone responsive UI and fetch() API client (no frameworks, no Jinja2)"],
+        ["Backend Server", "Python 3.12 http.server (ThreadingHTTPServer)", "Pure Python standard library HTTP server serving frontend and POST /predict JSON API"],
+        ["Machine Learning", "Pure Python Standard Library (ml_models.py)", "From-scratch StandardScaler, Gaussian Naive Bayes, Softmax Logistic Regression, CART Decision Tree, Random Forest"],
+        ["Model Persistence", "Python json module", "Human-readable JSON model serialization (models/password_strength_model.json, 2.3 KB) — zero Joblib"],
+        ["Data Processing", "Python csv, math, random, collections, re", "Zero-dependency dataset parsing, cleaning, feature extraction, and stratified splitting"],
+        ["Reporting & VCS", "Matplotlib/Seaborn, python-docx, Git, GitHub", "Optional offline chart/report generation and version control"],
     ]
     add_styled_table(doc, ["Category", "Technology", "Role in Project"], tech_rows)
 
@@ -476,11 +474,11 @@ def build_report(github_url: str | None = None) -> None:
     add_section_heading(doc, 11, "System Architecture")
     add_body(
         doc,
-        "The system follows a clean two-stage architecture separating offline model training from online inference:"
+        "The system uses a zero-dependency two-stage architecture separating offline pure-Python training from online inference:"
     )
     add_bullets(doc, [
-        "Offline ML Pipeline: data.csv -> preprocess.py -> cleaned_data.csv -> train_model.py (using features.py) -> models/password_strength_pipeline.joblib + results/ charts & JSON metrics.",
-        "Online Web Application: Browser UI (templates/index.html + static/style.css + static/app.js) --[HTTP POST /predict JSON]--> Flask Server (app.py) --> Loaded Joblib Pipeline (PasswordLexicalTransformer + TfidfVectorizer + Best Classifier) --> JSON Response (strength, probabilities, features, suggestions) --> Interactive UI Update.",
+        "Offline ML Pipeline (Pure Python): data.csv -> preprocess.py -> cleaned_data.csv -> train_model.py (using features.py + ml_models.py) -> models/password_strength_model.json + results/evaluation_results.json.",
+        "Online Web Application: Plain Browser UI (frontend/index.html + frontend/style.css + frontend/app.js) --[HTTP POST /predict JSON]--> Pure Python http.server (app.py) --> Loaded JSON ML Model --> JSON Response (strength, probabilities, features, suggestions) --> Interactive UI Update.",
     ])
 
     # =========================================================================
@@ -737,36 +735,28 @@ def build_feature_pipeline() -> FeatureUnion:
     add_section_heading(doc, 22, "Backend Development")
     add_body(
         doc,
-        "The backend is implemented in Python using Flask (app.py). At startup, Flask loads the serialized "
-        "scikit-learn pipeline (models/password_strength_pipeline.joblib) once into memory for fast inference. "
-        "It exposes GET / (serves the HTML frontend), GET /health (returns model status), and POST /predict "
-        "(validates JSON input, runs the trained ML pipeline, extracts readable feature metrics, and returns a "
-        "structured JSON payload with Cache-Control: no-store headers)."
+        "The backend is implemented in 100% pure Python using the built-in http.server module (ThreadingHTTPServer "
+        "and BaseHTTPRequestHandler in app.py) with ZERO Flask, ZERO Scikit-Learn, and ZERO Joblib. At startup, "
+        "app.py loads the trained JSON model (models/password_strength_model.json) via ml_models.load_model_json(). "
+        "It serves frontend/index.html, frontend/style.css, and frontend/app.js, exposes GET /health, and handles "
+        "POST /predict with strict JSON validation and Cache-Control: no-store headers."
     )
 
     add_code_block(
         doc,
-        "Code Snippet 3: Flask POST /predict Endpoint (app.py)",
+        "Code Snippet 3: Pure-Python HTTP POST /predict Handler (app.py)",
         """
-@app.route("/predict", methods=["POST"])
-def predict():
-    if not request.is_json:
-        return jsonify({"error": "Invalid request format. Expected application/json."}), 400
-    data = request.get_json(silent=True)
-    if data is None or "password" not in data:
-        return jsonify({"error": "Missing required 'password' field in request body."}), 400
-    password = data["password"]
-    if not isinstance(password, str) or len(password) == 0:
-        return jsonify({"error": "Please enter a password to analyze."}), 400
-
-    pred_id = int(model_pipeline.predict([password])[0])
-    strength_label = LABEL_MAP.get(pred_id, "Unknown")
-    features = extract_single_password_summary(password)
-    response = make_response(jsonify({
-        "strength": strength_label, "features": features, ...
-    }), 200)
-    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
-    return response
+vec = extract_lexical_vector(password)
+inp = trained_scaler.transform_one(vec) if model_uses_scaler else vec
+pred_id = trained_model.predict_one(inp)
+probs = trained_model.predict_proba_one(inp)
+strength_label = LABEL_MAP.get(pred_id, "Unknown")
+features = extract_single_password_summary(password)
+self._send_json(200, {
+    "strength": strength_label,
+    "confidence": round(float(probs[pred_id]), 4),
+    "features": features,
+}, no_store=True)
 """,
     )
 

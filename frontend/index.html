@@ -4,19 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Password Strength Checker — ML Web Application</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
   <div class="page-wrapper">
     <header class="hero">
-      <div class="hero-badge">Machine Learning Security Tool</div>
+      <div class="hero-badge">Pure Python ML + HTML/CSS/JS</div>
       <h1>Password Strength Checker</h1>
-      <p class="subtitle">
-        Real-time password strength classification powered by a trained
-        <strong>{{ model_meta.best_model_name or 'Machine Learning' }}</strong> model
-        {% if model_meta.dataset_total_rows %}
-          ({{ "{:,}".format(model_meta.dataset_total_rows) }} training samples)
-        {% endif %}
+      <p id="modelSubtitle" class="subtitle">
+        Real-time password strength classification powered by a pure-Python Machine Learning model
       </p>
     </header>
 
@@ -135,10 +131,10 @@
     </section>
 
     <footer class="footer">
-      <span>University Machine Learning Assignment &middot; Flask + Scikit-Learn</span>
+      <span>University Machine Learning Assignment &middot; Pure Python + HTML/CSS/JavaScript</span>
     </footer>
   </div>
 
-  <script src="{{ url_for('static', filename='app.js') }}"></script>
+  <script src="/app.js"></script>
 </body>
 </html>

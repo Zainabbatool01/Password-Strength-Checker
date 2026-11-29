@@ -1,8 +1,8 @@
-flask==3.1.3
-joblib==1.6.0
-matplotlib==3.11.2
-numpy==2.5.5
-pandas==3.1.1
-python-docx==1.2.0
-scikit-learn==1.9.1
-seaborn==0.13.2
+# No third-party Python packages are required to preprocess, train, test, or run the web application!
+# The entire ML pipeline (preprocess.py, features.py, ml_models.py, train_model.py)
+# and web backend (app.py, test_app.py) use Python 3 standard library ONLY.
+#
+# Optional packages (only needed if you want to regenerate charts or the Word .docx report):
+# matplotlib==3.11.2
+# seaborn==0.13.2
+# python-docx==1.2.0

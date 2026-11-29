@@ -1,10 +1,11 @@
 /**
- * Frontend controller for Password Strength Checker.
- * Sends passwords strictly to the local Flask POST /predict API via fetch().
- * Never computes hardcoded strength classifications in JavaScript.
+ * Pure Vanilla JavaScript Frontend Controller for Password Strength Checker.
+ * Connects to the pure-Python backend via fetch('/health') and fetch('/predict').
+ * Zero external frameworks; zero hardcoded strength rules.
  */
 
 document.addEventListener("DOMContentLoaded", () => {
+  const modelSubtitle = document.getElementById("modelSubtitle");
   const form = document.getElementById("passwordForm");
   const passwordInput = document.getElementById("passwordInput");
   const toggleBtn = document.getElementById("toggleVisibilityBtn");
@@ -36,6 +37,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const recommendationsBox = document.getElementById("recommendationsBox");
   const recommendationsList = document.getElementById("recommendationsList");
+
+  // Load trained model metadata dynamically from pure-Python backend
+  fetch("/health")
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => {
+      if (data && data.model && data.model.best_model_name) {
+        const rows = data.model.dataset_total_rows
+          ? ` (${Number(data.model.dataset_total_rows).toLocaleString()} training samples)`
+          : "";
+        modelSubtitle.innerHTML =
+          `Real-time password strength classification powered by a pure-Python ` +
+          `<strong>${data.model.best_model_name}</strong> model${rows}`;
+      }
+    })
+    .catch(() => {});
 
   function showError(message) {
     errorAlert.textContent = message;
@@ -104,7 +120,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       renderResult(payload);
     } catch (_err) {
-      showError("Could not connect to the Flask ML backend. Make sure the server is running.");
+      showError("Could not connect to the Python backend. Make sure 'python app.py' is running.");
       resultSection.classList.add("hidden");
     } finally {
       analyzeBtn.disabled = false;

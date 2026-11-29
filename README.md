@@ -1,188 +1,109 @@
-# Password Strength Checker — Machine Learning & Flask Web Application
+# Password Strength Checker — Pure Python ML + HTML/CSS/JavaScript Web App
 
-An end-to-end machine learning project and responsive web application that classifies password strength (**Weak**, **Medium**, **Strong**) using a trained scikit-learn pipeline served via a Python Flask REST API.
+An end-to-end machine learning project and responsive web application built with **pure HTML, CSS, and JavaScript** for the frontend and **pure Python (standard library only)** for both machine learning and the web backend — **without Scikit-Learn, without Joblib, and without Flask**.
 
 ## Project Overview
 
-This university Machine Learning assignment demonstrates the full lifecycle of an applied ML web system:
-1. **Dataset Inspection & Preprocessing** of 669,879 password records (`data.csv`), including recovery of 239 valid passwords containing embedded commas.
-2. **Feature Engineering** combining 19 domain-specific lexical/entropy features with character-level TF-IDF n-grams inside a leak-free scikit-learn `FeatureUnion`.
-3. **Model Training & Comparison** across 4 supervised classifiers (Logistic Regression, Linear SVM, Decision Tree, and Random Forest) on an 80/20 stratified split (535,903 train / 133,976 test) plus 3-fold Stratified Cross-Validation.
-4. **Full-Stack Web Integration** connecting a responsive HTML/CSS/JavaScript frontend to a Flask `POST /predict` backend running the serialized `.joblib` pipeline.
-5. **Privacy-First Design** ensuring user-entered passwords are never logged, stored, or sent externally.
+This university Machine Learning assignment implements the entire ML and web stack from scratch:
+1. **Pure-Python Dataset Analysis & Preprocessing** ([analyze_dataset.py](analyze_dataset.py), [preprocess.py](preprocess.py)) of 669,879 password records (`data.csv`), recovering all 239 valid passwords containing embedded commas.
+2. **Pure-Python Feature Engineering** ([features.py](features.py)) extracting 19 numerical lexical and Shannon-entropy features shared across training, testing, and live inference.
+3. **4 From-Scratch Machine Learning Classifiers** ([ml_models.py](ml_models.py), [train_model.py](train_model.py)):
+   - Gaussian Naive Bayes
+   - Multinomial Logistic Regression (Softmax + Mini-Batch SGD)
+   - CART Decision Tree Classifier (Gini Impurity)
+   - Random Forest Classifier (Bagged Ensemble of CART Trees)
+   - Plus `StandardScaler`, stratified 80/20 splitting, 3-fold Stratified Cross-Validation, and pure JSON model serialization (`models/password_strength_model.json`, 2.3 KB).
+4. **Pure-Python HTTP Backend** ([app.py](app.py)) using Python's built-in `http.server` (`ThreadingHTTPServer`) serving the frontend and exposing `GET /health` and `POST /predict`.
+5. **Pure HTML / CSS / JavaScript Frontend** ([frontend/index.html](frontend/index.html), [frontend/style.css](frontend/style.css), [frontend/app.js](frontend/app.js)) communicating with Python via `fetch()`.
 
-## Key Features
+## Model Performance Summary (Held-Out Test Set, N = 133,975)
 
-- **Real ML Predictions:** Classifications are produced directly by the trained scikit-learn pipeline (`models/password_strength_pipeline.joblib`), never hardcoded JavaScript rules.
-- **Rich Feature Breakdown:** Displays password length, unique character count, character diversity, Shannon entropy (bits), character-class checklist, and actionable improvement tips.
-- **Interactive Responsive UI:** Includes Show/Hide password toggle, animated color-coded strength progress bar, class probabilities, Clear/Reset button, and mobile-friendly layout.
-- **Privacy & Security Controls:** Zero password logging, zero database storage, `Cache-Control: no-store` API headers, and raw datasets excluded from version control.
-
-## Model Performance Summary (Held-Out Test Set, N = 133,976)
-
-| Model | Train Accuracy | Test Accuracy | Precision (Macro) | Recall (Macro) | F1-Score (Macro) | Train Time |
+| Pure-Python Model | Train Accuracy | Test Accuracy | Precision (Macro) | Recall (Macro) | F1-Score (Macro) | Train Time |
 |---|---:|---:|---:|---:|---:|---:|
-| **Decision Tree** *(Selected)* | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | 1.80 s |
-| **Random Forest** | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | 24.62 s |
-| **Logistic Regression** | 99.995% | 99.994% | 99.986% | 99.996% | 99.991% | 3.94 s |
-| **Linear SVM** | 99.862% | 99.868% | 99.873% | 99.735% | 99.804% | 15.28 s |
+| **Decision Tree** *(Selected)* | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | 11.08 s |
+| **Random Forest** | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | 13.85 s |
+| **Logistic Regression (SGD)** | 99.76% | 99.77% | 99.64% | 99.66% | 99.65% | 7.52 s |
+| **Gaussian Naive Bayes** | 98.47% | 98.44% | 98.18% | 97.27% | 97.70% | 1.08 s |
 
-> **Important Dataset & Security Note:** Inspection of `data.csv` revealed that its strength labels follow a strict length boundary (`Weak`: 1–7 chars, `Medium`: 8–13 chars, `Strong`: 14+ chars), which explains the 100% test accuracy of tree-based models. Because of this dataset limitation, machine learning predictions here are **educational statistical estimates** and do not guarantee cryptographic security.
+> **Dataset & Security Note:** Inspection of `data.csv` revealed that its ground-truth strength labels partition strictly by password length (`Weak`: 1–7 chars, `Medium`: 8–13 chars, `Strong`: 14–220 chars). Predictions are statistical ML estimates for educational purposes only and do not guarantee cryptographic security.
 
 ## Technologies Used
 
-- **Language:** Python 3.12
-- **Data & ML:** Pandas, NumPy, Scikit-Learn, Joblib
-- **Visualization:** Matplotlib, Seaborn
-- **Web Backend:** Flask
-- **Web Frontend:** HTML5, CSS3, Vanilla JavaScript (`fetch` API)
-- **Reporting:** `python-docx`
+- **Frontend:** HTML5, CSS3, Vanilla JavaScript (`fetch` API) — zero frameworks, zero templates.
+- **Backend & Machine Learning:** Python 3.12 Standard Library ONLY (`http.server`, `json`, `csv`, `math`, `random`, `collections`, `re`, `urllib.request`) — **no Flask, no Scikit-Learn, no Joblib, no Pandas, no NumPy**.
 
 ## Project Folder Structure
 
 ```text
 Password-Strength-Checker/
-├── analyze_dataset.py                       # Phase 1: Raw CSV inspection & analysis
-├── preprocess.py                            # Phase 2: Reproducible data cleaning
-├── features.py                              # Phase 3: Shared lexical feature transformer
-├── train_model.py                           # Phase 4-5: Training, comparison & plots
-├── app.py                                   # Phase 6-7: Flask REST API & web server
-├── test_app.py                              # Phase 8: Automated API integration tests
-├── generate_report.py                       # Phase 9: Word report generator script
+├── analyze_dataset.py                       # Pure-Python dataset analysis
+├── preprocess.py                            # Pure-Python data cleaning
+├── features.py                              # Pure-Python 19 lexical/entropy features
+├── ml_models.py                             # From-scratch ML algorithms + JSON I/O
+├── train_model.py                           # Pure-Python training, CV & evaluation
+├── app.py                                   # Pure-Python http.server backend API
+├── test_app.py                              # Pure-Python automated API test suite
+├── generate_report.py                       # Word report generator script
 ├── dataset_analysis_report.md               # Dataset statistics summary
 ├── Password_Strength_Checker_Project_Report.docx  # Complete university project report
-├── requirements.txt                         # Python dependencies
+├── requirements.txt                         # Zero runtime dependencies note
 ├── README.md                                # Project documentation
-├── .gitignore                               # Excludes datasets, venv, and caches
+├── .gitignore                               # Excludes datasets and caches
+├── frontend/
+│   ├── index.html                           # Pure HTML5 UI
+│   ├── style.css                            # Pure CSS3 responsive styling
+│   └── app.js                               # Pure Vanilla JS fetch() integration
 ├── models/
-│   ├── password_strength_pipeline.joblib    # End-to-end trained ML pipeline
-│   └── feature_pipeline.joblib              # Fitted feature extraction pipeline
+│   └── password_strength_model.json         # Trained pure-Python JSON ML model (2.3 KB)
 ├── results/
-│   ├── class_distribution.png               # Class imbalance bar chart
-│   ├── model_comparison.png                 # 4-model evaluation comparison chart
+│   ├── class_distribution.png               # Class distribution chart
+│   ├── model_comparison.png                 # 4-model comparison chart
 │   ├── confusion_matrix.png                 # Best model confusion matrix heatmap
-│   ├── dataset_stats.json                   # Raw dataset metrics
+│   ├── dataset_stats.json                   # Dataset statistics
 │   ├── preprocessing_summary.json           # Preprocessing counts
 │   ├── evaluation_results.json              # Full metrics & example predictions
 │   └── api_test_results.json                # Automated API test log
-├── screenshots/
-│   ├── 01_homepage.png                      # Initial web interface
-│   ├── 02_weak_result.png                   # Weak password prediction
-│   ├── 03_medium_result.png                 # Medium password prediction
-│   └── 04_strong_result.png                 # Strong password prediction
-├── templates/
-│   └── index.html                           # Responsive HTML frontend
-└── static/
-    ├── style.css                            # Modern responsive styling
-    └── app.js                               # Frontend fetch() API integration
+└── screenshots/
+    ├── 01_homepage.png                      # Initial web interface
+    ├── 02_weak_result.png                   # Weak password prediction
+    ├── 03_medium_result.png                 # Medium password prediction
+    └── 04_strong_result.png                 # Strong password prediction
 ```
 
-## Dataset Instructions
-
-For security and privacy reasons, the raw password dataset (`data.csv`) and cleaned dataset (`cleaned_data.csv`) are excluded from this public repository via `.gitignore`.
-
-To re-run preprocessing and training locally:
-1. Place the supplied `data.csv` file (columns: `password,strength`) in the project root directory.
-2. Run `python analyze_dataset.py`, `python preprocess.py`, and `python train_model.py`.
-
-The pre-trained model (`models/password_strength_pipeline.joblib`) is already included so you can run the web application immediately without needing `data.csv`.
-
-## Installation Instructions
+## How to Run (Zero `pip install` Required!)
 
 ```bash
 # 1. Clone the repository
 git clone https://github.com/Zainabbatool01/Password-Strength-Checker.git
 cd Password-Strength-Checker
 
-# 2. Create and activate a virtual environment
-python -m venv .venv
-# Windows (PowerShell):
-.\.venv\Scripts\Activate.ps1
-# macOS / Linux:
-source .venv/bin/activate
-
-# 3. Install dependencies
-pip install -r requirements.txt
-```
-
-## How to Train the Model
-
-```bash
-# Inspect the dataset
-python analyze_dataset.py
-
-# Clean and save cleaned_data.csv
-python preprocess.py
-
-# Train, compare 4 models, save best pipeline and charts
-python train_model.py
-```
-
-## How to Run the Web Application
-
-```bash
-# Start the Flask backend server
+# 2. Start the pure-Python backend server directly (Python 3.10+)
 python app.py
 ```
 
-Then open your browser and navigate to:
-`http://127.0.0.1:5000/`
+Open your browser at `http://127.0.0.1:5000/`.
 
-## API Endpoint Documentation
+## How to Retrain the Model Locally
 
-### `GET /health`
-Returns server status and loaded model metadata.
+Place the instructor-supplied `data.csv` in the project root (excluded from GitHub for privacy), then run:
 
-### `POST /predict`
-Classifies a password string using the trained machine learning pipeline.
-
-**Request (`application/json`):**
-```json
-{
-  "password": "ExamplePassword123!"
-}
+```bash
+python analyze_dataset.py
+python preprocess.py
+python train_model.py
 ```
 
-**Response (`200 OK`):**
-```json
-{
-  "strength": "Strong",
-  "strength_code": 2,
-  "confidence": 1.0,
-  "probabilities": {
-    "Weak": 0.0,
-    "Medium": 0.0,
-    "Strong": 1.0
-  },
-  "model_name": "Decision Tree",
-  "features": {
-    "length": 19,
-    "has_uppercase": true,
-    "has_lowercase": true,
-    "has_numbers": true,
-    "has_special_characters": true,
-    "unique_characters": 16,
-    "character_diversity": 0.842,
-    "shannon_entropy_bits": 74.6
-  },
-  "recommendations": [
-    "Avoid predictable sequences (like '123', 'abc', or 'qwerty')."
-  ],
-  "disclaimer": "This prediction is a statistical estimate generated by a machine learning model for educational purposes only and does not guarantee password security."
-}
-```
-
-**Error Responses (`400 Bad Request`):**
-Returned for missing `password` field, empty string, non-JSON body, non-string values, or passwords exceeding 256 characters.
-
-## Testing Instructions
-
-Run the automated backend and API integration test suite:
+## How to Run Automated Tests
 
 ```bash
 python test_app.py
 ```
 
+## API Endpoints
+
+- `GET /health` — Returns server status and loaded pure-Python model metadata.
+- `POST /predict` — Accepts `{"password": "..."}` and returns the ML predicted strength (`Weak` / `Medium` / `Strong`), class probabilities, 19-feature summary, and suggestions with `Cache-Control: no-store`.
+
 ## Privacy & Educational Disclaimer
 
-This project is strictly an educational password-strength estimator. Never enter real personal passwords. No entered passwords are saved, logged, or transmitted to external services.
+This project is strictly an educational password-strength estimator. Never enter real personal passwords. No entered passwords are saved, logged, or transmitted externally.

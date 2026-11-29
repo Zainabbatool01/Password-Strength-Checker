@@ -1,15 +1,13 @@
 """
-Phase 3: Feature Engineering Module
-Provides a scikit-learn compatible transformer (PasswordLexicalTransformer)
-and helper functions so that training, testing, and live Flask API predictions
-use the exact same feature extraction logic without any data leakage.
+Phase 3: Pure Python Feature Engineering Module (Standard Library Only)
+Converts raw password strings into 19 numerical lexical & entropy features.
+Used identically during training, testing, and live Python HTTP API inference.
+Zero external dependencies (no NumPy, no Scikit-Learn).
 """
 
 import math
 import re
 from collections import Counter
-import numpy as np
-from sklearn.base import BaseEstimator, TransformerMixin
 
 COMMON_SEQUENCES = (
     "012", "123", "234", "345", "456", "567", "678", "789", "890",
@@ -71,7 +69,7 @@ def _has_common_pattern(s: str) -> int:
 
 
 def extract_lexical_vector(password: str) -> list[float]:
-    """Convert a single password string into 19 numerical lexical features."""
+    """Convert a single password string into 19 numerical features."""
     pw = "" if password is None else str(password)
     length = len(pw)
     if length == 0:
@@ -122,7 +120,7 @@ def extract_lexical_vector(password: str) -> list[float]:
 
 
 def extract_single_password_summary(password: str) -> dict:
-    """Return human-readable feature analysis dictionary for the web API response."""
+    """Return human-readable feature breakdown dictionary for the web API."""
     vec = extract_lexical_vector(password)
     return {
         "length": int(vec[0]),
@@ -141,16 +139,3 @@ def extract_single_password_summary(password: str) -> dict:
         "shannon_entropy_bits": round(float(vec[17]), 2),
         "has_common_pattern": bool(vec[18]),
     }
-
-
-class PasswordLexicalTransformer(BaseEstimator, TransformerMixin):
-    """Scikit-learn transformer that extracts 19 numerical features from password strings."""
-
-    def fit(self, X, y=None):
-        return self
-
-    def transform(self, X):
-        return np.array([extract_lexical_vector(pw) for pw in X], dtype=np.float32)
-
-    def get_feature_names_out(self, input_features=None):
-        return np.array(LEXICAL_FEATURE_NAMES)

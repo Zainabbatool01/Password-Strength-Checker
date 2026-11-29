@@ -11,6 +11,10 @@ __pycache__/
 data.csv
 cleaned_data.csv
 
+# Local submission bundle (generated locally from repo files)
+Final_Submission/
+Final_Submission.zip
+
 # OS and IDE files
 .DS_Store
 Thumbs.db
