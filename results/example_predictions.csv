@@ -1,0 +1,11 @@
+Password,Length,Predicted Class,Strength Label,Confidence
+12345,5,0,Weak,1.0
+abc,3,0,Weak,1.0
+pass123,7,0,Weak,1.0
+hello123,8,1,Medium,1.0
+Summer2026,10,1,Medium,1.0
+MyPass99!,9,1,Medium,1.0
+Tr0ub4dor&3!#,13,1,Medium,1.0
+P@ssw0rd!2026#Sec,17,2,Strong,1.0
+Correct-Horse-Battery-99!,25,2,Strong,1.0
+aaaaaaaaaaaaaa,14,2,Strong,1.0

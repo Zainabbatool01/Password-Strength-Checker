@@ -1,141 +1,182 @@
 """
-Phase 3: Pure Python Feature Engineering Module (Standard Library Only)
-Converts raw password strings into 19 numerical lexical & entropy features.
-Used identically during training, testing, and live Python HTTP API inference.
-Zero external dependencies (no NumPy, no Scikit-Learn).
+Reusable password feature extraction module.
+
+Used identically during:
+- Google Colab model training and evaluation
+- Local Flask backend inference
+- Automated unit and integration testing
 """
 
+from __future__ import annotations
+
 import math
-import re
 from collections import Counter
+from typing import Any, Dict, List, Sequence
 
-COMMON_SEQUENCES = (
-    "012", "123", "234", "345", "456", "567", "678", "789", "890",
-    "abc", "bcd", "cde", "def", "efg", "fgh", "ghi", "hij", "ijk",
-    "jkl", "klm", "lmn", "mno", "nop", "opq", "pqr", "qrs", "rst",
-    "stu", "tuv", "uvw", "vwx", "wxy", "xyz",
-    "qwe", "wer", "ert", "rty", "tyu", "yui", "uio", "iop",
-    "asd", "sdf", "dfg", "fgh", "ghj", "hjk", "jkl",
-    "zxc", "xcv", "cvb", "vbn", "bnm",
-    "pass", "admin", "qwerty", "login", "welcome", "dragon", "football",
-)
-
-LEXICAL_FEATURE_NAMES = [
+FEATURE_NAMES: List[str] = [
     "length",
-    "lower_count",
-    "upper_count",
+    "lowercase_count",
+    "uppercase_count",
     "digit_count",
     "special_count",
-    "unique_char_count",
-    "has_lower",
-    "has_upper",
-    "has_digit",
-    "has_special",
-    "char_diversity",
-    "lower_ratio",
-    "upper_ratio",
+    "lowercase_ratio",
+    "uppercase_ratio",
     "digit_ratio",
     "special_ratio",
-    "max_consecutive_repeat",
     "char_class_count",
-    "shannon_entropy",
-    "has_common_pattern",
+    "unique_char_count",
+    "unique_char_ratio",
+    "entropy",
+    "longest_repeat_run",
+    "sequential_pattern_count",
 ]
 
-_REPEAT_RE = re.compile(r"(.)\1*")
+LABEL_MAP: Dict[int, str] = {
+    0: "Weak",
+    1: "Medium",
+    2: "Strong",
+}
+
+FEATURE_DESCRIPTIONS: Dict[str, str] = {
+    "length": "Total number of characters in the password.",
+    "lowercase_count": "Count of ASCII lowercase letters (a-z).",
+    "uppercase_count": "Count of ASCII uppercase letters (A-Z).",
+    "digit_count": "Count of ASCII numerical digits (0-9).",
+    "special_count": "Count of non-alphanumeric characters (length - lowercase - uppercase - digit).",
+    "lowercase_ratio": "Proportion of lowercase letters relative to total length.",
+    "uppercase_ratio": "Proportion of uppercase letters relative to total length.",
+    "digit_ratio": "Proportion of numerical digits relative to total length.",
+    "special_ratio": "Proportion of special characters relative to total length.",
+    "char_class_count": "Number of distinct character classes present (0 to 4).",
+    "unique_char_count": "Number of unique characters in the password.",
+    "unique_char_ratio": "Proportion of unique characters relative to total length.",
+    "entropy": "Shannon character entropy in bits per character.",
+    "longest_repeat_run": "Length of the longest consecutive run of identical characters.",
+    "sequential_pattern_count": "Count of 3-character ascending or descending alphanumeric sequences (e.g., abc, 123, cba).",
+}
 
 
-def _max_consecutive_repeat(s: str) -> int:
-    if not s:
-        return 0
-    return max(len(m.group(0)) for m in _REPEAT_RE.finditer(s))
-
-
-def _shannon_entropy(s: str) -> float:
-    n = len(s)
-    if n == 0:
-        return 0.0
-    counts = Counter(s)
-    entropy_per_char = -sum((c / n) * math.log2(c / n) for c in counts.values())
-    return entropy_per_char * n
-
-
-def _has_common_pattern(s: str) -> int:
-    low = s.lower()
-    for seq in COMMON_SEQUENCES:
-        if seq in low:
-            return 1
-    return 0
-
-
-def extract_lexical_vector(password: str) -> list[float]:
-    """Convert a single password string into 19 numerical features."""
-    pw = "" if password is None else str(password)
-    length = len(pw)
+def compute_shannon_entropy(password: str) -> float:
+    """Compute Shannon character entropy (bits per character)."""
+    length = len(password)
     if length == 0:
-        return [0.0] * len(LEXICAL_FEATURE_NAMES)
-
-    lower_count = sum(1 for c in pw if c.islower())
-    upper_count = sum(1 for c in pw if c.isupper())
-    digit_count = sum(1 for c in pw if c.isdigit())
-    special_count = length - lower_count - upper_count - digit_count
-    unique_count = len(set(pw))
-
-    has_lower = 1.0 if lower_count > 0 else 0.0
-    has_upper = 1.0 if upper_count > 0 else 0.0
-    has_digit = 1.0 if digit_count > 0 else 0.0
-    has_special = 1.0 if special_count > 0 else 0.0
-
-    char_diversity = unique_count / length
-    lower_ratio = lower_count / length
-    upper_ratio = upper_count / length
-    digit_ratio = digit_count / length
-    special_ratio = special_count / length
-    max_repeat = float(_max_consecutive_repeat(pw))
-    char_class_count = has_lower + has_upper + has_digit + has_special
-    entropy = _shannon_entropy(pw)
-    common_pattern = float(_has_common_pattern(pw))
-
-    return [
-        float(length),
-        float(lower_count),
-        float(upper_count),
-        float(digit_count),
-        float(special_count),
-        float(unique_count),
-        has_lower,
-        has_upper,
-        has_digit,
-        has_special,
-        char_diversity,
-        lower_ratio,
-        upper_ratio,
-        digit_ratio,
-        special_ratio,
-        max_repeat,
-        char_class_count,
-        entropy,
-        common_pattern,
-    ]
+        return 0.0
+    counts = Counter(password)
+    entropy = 0.0
+    for count in counts.values():
+        p = count / length
+        entropy -= p * math.log2(p)
+    return round(entropy, 6)
 
 
-def extract_single_password_summary(password: str) -> dict:
-    """Return human-readable feature breakdown dictionary for the web API."""
-    vec = extract_lexical_vector(password)
+def compute_longest_repeat_run(password: str) -> int:
+    """Return the length of the longest consecutive repeated character run."""
+    if not password:
+        return 0
+    longest = 1
+    current = 1
+    for i in range(1, len(password)):
+        if password[i] == password[i - 1]:
+            current += 1
+            if current > longest:
+                longest = current
+        else:
+            current = 1
+    return longest
+
+
+def compute_sequential_pattern_count(password: str) -> int:
+    """Count 3-character ascending or descending alphanumeric sequences (case-insensitive)."""
+    if len(password) < 3:
+        return 0
+    lower = password.lower()
+    count = 0
+    for i in range(len(lower) - 2):
+        c1, c2, c3 = lower[i], lower[i + 1], lower[i + 2]
+        if (c1.isdigit() and c2.isdigit() and c3.isdigit()) or (
+            "a" <= c1 <= "z" and "a" <= c2 <= "z" and "a" <= c3 <= "z"
+        ):
+            d1 = ord(c2) - ord(c1)
+            d2 = ord(c3) - ord(c2)
+            if (d1 == 1 and d2 == 1) or (d1 == -1 and d2 == -1):
+                count += 1
+    return count
+
+
+def extract_features_dict(password: str) -> Dict[str, Any]:
+    """Extract all password features as an ordered dictionary."""
+    if not isinstance(password, str):
+        raise ValueError("Password must be a string.")
+
+    length = len(password)
+    lowercase = sum(1 for c in password if "a" <= c <= "z")
+    uppercase = sum(1 for c in password if "A" <= c <= "Z")
+    digits = sum(1 for c in password if "0" <= c <= "9")
+    special = length - lowercase - uppercase - digits
+
+    if length > 0:
+        lowercase_ratio = lowercase / length
+        uppercase_ratio = uppercase / length
+        digit_ratio = digits / length
+        special_ratio = special / length
+        unique_count = len(set(password))
+        unique_ratio = unique_count / length
+    else:
+        lowercase_ratio = 0.0
+        uppercase_ratio = 0.0
+        digit_ratio = 0.0
+        special_ratio = 0.0
+        unique_count = 0
+        unique_ratio = 0.0
+
+    char_class_count = (
+        int(lowercase > 0)
+        + int(uppercase > 0)
+        + int(digits > 0)
+        + int(special > 0)
+    )
+
+    entropy = compute_shannon_entropy(password)
+    longest_repeat_run = compute_longest_repeat_run(password)
+    sequential_pattern_count = compute_sequential_pattern_count(password)
+
     return {
-        "length": int(vec[0]),
-        "lowercase_count": int(vec[1]),
-        "uppercase_count": int(vec[2]),
-        "digit_count": int(vec[3]),
-        "special_character_count": int(vec[4]),
-        "unique_characters": int(vec[5]),
-        "has_lowercase": bool(vec[6]),
-        "has_uppercase": bool(vec[7]),
-        "has_numbers": bool(vec[8]),
-        "has_special_characters": bool(vec[9]),
-        "character_diversity": round(float(vec[10]), 3),
-        "max_consecutive_repeats": int(vec[15]),
-        "character_classes_used": int(vec[16]),
-        "shannon_entropy_bits": round(float(vec[17]), 2),
-        "has_common_pattern": bool(vec[18]),
+        "length": length,
+        "lowercase_count": lowercase,
+        "uppercase_count": uppercase,
+        "digit_count": digits,
+        "special_count": special,
+        "lowercase_ratio": round(lowercase_ratio, 6),
+        "uppercase_ratio": round(uppercase_ratio, 6),
+        "digit_ratio": round(digit_ratio, 6),
+        "special_ratio": round(special_ratio, 6),
+        "char_class_count": char_class_count,
+        "unique_char_count": unique_count,
+        "unique_char_ratio": round(unique_ratio, 6),
+        "entropy": entropy,
+        "longest_repeat_run": longest_repeat_run,
+        "sequential_pattern_count": sequential_pattern_count,
+    }
+
+
+def extract_features_vector(password: str) -> List[float]:
+    """Extract features in the exact column order defined by FEATURE_NAMES."""
+    feats = extract_features_dict(password)
+    return [float(feats[name]) for name in FEATURE_NAMES]
+
+
+def extract_features_batch(passwords: Sequence[str]) -> List[List[float]]:
+    """Extract feature vectors for a sequence of passwords."""
+    return [extract_features_vector(pw) for pw in passwords]
+
+
+def get_feature_config() -> Dict[str, Any]:
+    """Return serializable feature extraction configuration."""
+    return {
+        "version": "1.0.0",
+        "feature_names": list(FEATURE_NAMES),
+        "feature_count": len(FEATURE_NAMES),
+        "label_map": {str(k): v for k, v in LABEL_MAP.items()},
+        "feature_descriptions": dict(FEATURE_DESCRIPTIONS),
+        "character_policy": "UTF-8 printable characters (control characters removed during training; ASCII a-z, A-Z, 0-9 counted explicitly and all other printable characters counted as special).",
     }

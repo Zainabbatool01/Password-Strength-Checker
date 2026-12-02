@@ -1,0 +1,278 @@
+{
+  "inspection": {
+    "dataset_filename": "data.csv",
+    "file_size_bytes": 8713632,
+    "header": [
+      "password",
+      "strength"
+    ],
+    "raw_line_count": 669880,
+    "original_data_rows": 669879,
+    "bad_utf8_lines": 0,
+    "column_count_distribution": {
+      "2": 669640,
+      "5": 238,
+      "7": 1
+    },
+    "malformed_rows": 239,
+    "empty_passwords": 0,
+    "literal_nan_passwords": 1,
+    "empty_labels": 0,
+    "invalid_labels": 0,
+    "control_char_passwords": 30,
+    "non_ascii_passwords": 344,
+    "leading_trailing_whitespace_passwords": 92
+  },
+  "cleaning_summary": [
+    {
+      "Cleaning step": "1. Remove malformed CSV rows (cols != 2)",
+      "Rows before": 669879,
+      "Rows removed": 239,
+      "Rows remaining": 669640,
+      "Reason": "Rows contained 5 or 7 comma-separated fields (leaked username/email/IP records)."
+    },
+    {
+      "Cleaning step": "2. Remove missing or empty passwords/labels",
+      "Rows before": 669640,
+      "Rows removed": 0,
+      "Rows remaining": 669640,
+      "Reason": "Empty strings cannot be classified; literal 'nan' password preserved via csv.reader."
+    },
+    {
+      "Cleaning step": "3. Validate target labels (must be 0, 1, or 2)",
+      "Rows before": 669640,
+      "Rows removed": 0,
+      "Rows remaining": 669640,
+      "Reason": "Ensure target column contains only valid integer strength classes."
+    },
+    {
+      "Cleaning step": "4. Remove passwords with non-printable control chars",
+      "Rows before": 669640,
+      "Rows removed": 30,
+      "Rows remaining": 669610,
+      "Reason": "Control characters (ASCII < 32 or 127) are corrupted entries; printable UTF-8 kept."
+    },
+    {
+      "Cleaning step": "5. Remove passwords with conflicting labels",
+      "Rows before": 669610,
+      "Rows removed": 0,
+      "Rows remaining": 669610,
+      "Reason": "Identical passwords with different target labels create ambiguous ground truth."
+    },
+    {
+      "Cleaning step": "6. Remove exact duplicate passwords",
+      "Rows before": 669610,
+      "Rows removed": 0,
+      "Rows remaining": 669610,
+      "Reason": "Prevent duplicate passwords from leaking across train and test splits."
+    }
+  ],
+  "cleaned_rows": 669610,
+  "cleaned_class_distribution": {
+    "0": 89680,
+    "1": 496794,
+    "2": 83136
+  },
+  "model_comparison": [
+    {
+      "Model": "Decision Tree",
+      "CV Accuracy": 1.0,
+      "CV Macro F1": 1.0,
+      "CV Balanced Accuracy": 1.0,
+      "CV Time (s)": 2.74,
+      "Supports Probabilities": true
+    },
+    {
+      "Model": "Random Forest",
+      "CV Accuracy": 1.0,
+      "CV Macro F1": 1.0,
+      "CV Balanced Accuracy": 1.0,
+      "CV Time (s)": 31.92,
+      "Supports Probabilities": true
+    },
+    {
+      "Model": "Logistic Regression",
+      "CV Accuracy": 0.999737,
+      "CV Macro F1": 0.999595,
+      "CV Balanced Accuracy": 0.999882,
+      "CV Time (s)": 10.16,
+      "Supports Probabilities": true
+    },
+    {
+      "Model": "Linear SVM",
+      "CV Accuracy": 0.998378,
+      "CV Macro F1": 0.997588,
+      "CV Balanced Accuracy": 0.998552,
+      "CV Time (s)": 23.75,
+      "Supports Probabilities": false
+    }
+  ],
+  "selected_model": "Decision Tree",
+  "training_metrics": {
+    "accuracy": 1.0,
+    "macro_f1": 1.0,
+    "train_time_seconds": 1.025
+  },
+  "test_metrics": {
+    "accuracy": 1.0,
+    "balanced_accuracy": 1.0,
+    "macro_precision": 1.0,
+    "macro_recall": 1.0,
+    "macro_f1": 1.0,
+    "weighted_precision": 1.0,
+    "weighted_recall": 1.0,
+    "weighted_f1": 1.0
+  },
+  "confusion_matrix": [
+    [
+      17936,
+      0,
+      0
+    ],
+    [
+      0,
+      99359,
+      0
+    ],
+    [
+      0,
+      0,
+      16627
+    ]
+  ],
+  "feature_importance": [
+    {
+      "Feature": "length",
+      "Importance": 1.0
+    },
+    {
+      "Feature": "lowercase_count",
+      "Importance": 0.0
+    },
+    {
+      "Feature": "uppercase_count",
+      "Importance": 0.0
+    },
+    {
+      "Feature": "digit_count",
+      "Importance": 0.0
+    },
+    {
+      "Feature": "special_count",
+      "Importance": 0.0
+    },
+    {
+      "Feature": "lowercase_ratio",
+      "Importance": 0.0
+    },
+    {
+      "Feature": "uppercase_ratio",
+      "Importance": 0.0
+    },
+    {
+      "Feature": "digit_ratio",
+      "Importance": 0.0
+    },
+    {
+      "Feature": "special_ratio",
+      "Importance": 0.0
+    },
+    {
+      "Feature": "char_class_count",
+      "Importance": 0.0
+    },
+    {
+      "Feature": "unique_char_count",
+      "Importance": 0.0
+    },
+    {
+      "Feature": "unique_char_ratio",
+      "Importance": 0.0
+    },
+    {
+      "Feature": "entropy",
+      "Importance": 0.0
+    },
+    {
+      "Feature": "longest_repeat_run",
+      "Importance": 0.0
+    },
+    {
+      "Feature": "sequential_pattern_count",
+      "Importance": 0.0
+    }
+  ],
+  "deterministic_length_rule_agreement": 1.0,
+  "example_predictions": [
+    {
+      "Password": "12345",
+      "Length": 5,
+      "Predicted Class": 0,
+      "Strength Label": "Weak",
+      "Confidence": 1.0
+    },
+    {
+      "Password": "abc",
+      "Length": 3,
+      "Predicted Class": 0,
+      "Strength Label": "Weak",
+      "Confidence": 1.0
+    },
+    {
+      "Password": "pass123",
+      "Length": 7,
+      "Predicted Class": 0,
+      "Strength Label": "Weak",
+      "Confidence": 1.0
+    },
+    {
+      "Password": "hello123",
+      "Length": 8,
+      "Predicted Class": 1,
+      "Strength Label": "Medium",
+      "Confidence": 1.0
+    },
+    {
+      "Password": "Summer2026",
+      "Length": 10,
+      "Predicted Class": 1,
+      "Strength Label": "Medium",
+      "Confidence": 1.0
+    },
+    {
+      "Password": "MyPass99!",
+      "Length": 9,
+      "Predicted Class": 1,
+      "Strength Label": "Medium",
+      "Confidence": 1.0
+    },
+    {
+      "Password": "Tr0ub4dor&3!#",
+      "Length": 13,
+      "Predicted Class": 1,
+      "Strength Label": "Medium",
+      "Confidence": 1.0
+    },
+    {
+      "Password": "P@ssw0rd!2026#Sec",
+      "Length": 17,
+      "Predicted Class": 2,
+      "Strength Label": "Strong",
+      "Confidence": 1.0
+    },
+    {
+      "Password": "Correct-Horse-Battery-99!",
+      "Length": 25,
+      "Predicted Class": 2,
+      "Strength Label": "Strong",
+      "Confidence": 1.0
+    },
+    {
+      "Password": "aaaaaaaaaaaaaa",
+      "Length": 14,
+      "Predicted Class": 2,
+      "Strength Label": "Strong",
+      "Confidence": 1.0
+    }
+  ]
+}

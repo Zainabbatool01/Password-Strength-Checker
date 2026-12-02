@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Password Strength Classifier — ML Web Application</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="page-wrapper">
+    <header class="hero">
+      <div class="badge" id="modelStatusBadge">Checking model status…</div>
+      <h1>Password Strength Classifier</h1>
+      <p class="subtitle">
+        Machine Learning–powered password evaluation using a 15-feature extraction pipeline trained in Google Colab and served via Flask.
+      </p>
+    </header>
+
+    <main class="container">
+      <section class="card input-card" aria-label="Password Input">
+        <label for="passwordInput" class="input-label">Enter a Password to Analyze</label>
+        <div class="input-row">
+          <div class="password-field-wrap">
+            <input
+              type="password"
+              id="passwordInput"
+              name="password"
+              placeholder="Type or paste a test password…"
+              autocomplete="off"
+              spellcheck="false"
+              maxlength="256"
+            />
+            <button type="button" id="toggleVisibilityBtn" class="icon-btn" aria-label="Show password" title="Show / Hide Password">
+              Show
+            </button>
+          </div>
+        </div>
+
+        <div class="button-group">
+          <button type="button" id="analyzeBtn" class="btn btn-primary">
+            <span class="btn-text">Analyze Strength</span>
+            <span class="spinner hidden" id="loadingSpinner" aria-hidden="true"></span>
+          </button>
+          <button type="button" id="clearBtn" class="btn btn-secondary">Clear</button>
+        </div>
+
+        <div id="errorBanner" class="error-banner hidden" role="alert"></div>
+
+        <p class="privacy-note">
+          <strong>Privacy Notice:</strong> Passwords entered here are processed in memory only for real-time prediction and are never logged, stored in a database, or saved to disk.
+        </p>
+      </section>
+
+      <section id="resultSection" class="card result-card hidden" aria-live="polite">
+        <div class="result-header">
+          <div>
+            <span class="result-kicker">Predicted Strength</span>
+            <h2 id="strengthLabel" class="strength-label">—</h2>
+          </div>
+          <div class="confidence-box" id="confidenceBox">
+            <span class="confidence-kicker">Model Confidence</span>
+            <span id="confidenceValue" class="confidence-value">—</span>
+          </div>
+        </div>
+
+        <div class="progress-track" aria-label="Strength Meter">
+          <div id="strengthBar" class="progress-fill" style="width: 0%;"></div>
+        </div>
+
+        <div class="probability-row" id="probabilityRow"></div>
+
+        <h3 class="section-heading">Character Composition</h3>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">Length</span>
+            <span class="stat-value" id="statLength">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Lowercase (a–z)</span>
+            <span class="stat-value" id="statLower">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Uppercase (A–Z)</span>
+            <span class="stat-value" id="statUpper">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Digits (0–9)</span>
+            <span class="stat-value" id="statDigits">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Special Chars</span>
+            <span class="stat-value" id="statSpecial">0</span>
+          </div>
+        </div>
+
+        <h3 class="section-heading">Engineered ML Features</h3>
+        <div class="feature-grid">
+          <div class="feature-card">
+            <span class="feature-name">Character Classes</span>
+            <span class="feature-val" id="featClasses">0 / 4</span>
+          </div>
+          <div class="feature-card">
+            <span class="feature-name">Unique Characters</span>
+            <span class="feature-val" id="featUnique">0</span>
+          </div>
+          <div class="feature-card">
+            <span class="feature-name">Unique Ratio</span>
+            <span class="feature-val" id="featUniqueRatio">0.00</span>
+          </div>
+          <div class="feature-card">
+            <span class="feature-name">Shannon Entropy</span>
+            <span class="feature-val" id="featEntropy">0.00 bits</span>
+          </div>
+          <div class="feature-card">
+            <span class="feature-name">Longest Repeat Run</span>
+            <span class="feature-val" id="featRepeat">0</span>
+          </div>
+          <div class="feature-card">
+            <span class="feature-name">Sequential Patterns</span>
+            <span class="feature-val" id="featSequential">0</span>
+          </div>
+        </div>
+
+        <p class="model-disclaimer" id="modelMetaNote">
+          Note: Predictions reflect patterns learned from the labeled training dataset and should be paired with password best practices (uniqueness, randomness, and a password manager).
+        </p>
+      </section>
+    </main>
+
+    <footer class="footer">
+      University Machine Learning Assignment &middot; Flask + Scikit-learn + Google Colab
+    </footer>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

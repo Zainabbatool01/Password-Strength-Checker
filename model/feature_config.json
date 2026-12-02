@@ -1,0 +1,27 @@
+{
+  "version": "1.0.0",
+  "feature_names": [
+    "length",
+    "lowercase_count",
+    "uppercase_count",
+    "digit_count",
+    "special_count",
+    "lowercase_ratio",
+    "uppercase_ratio",
+    "digit_ratio",
+    "special_ratio",
+    "char_class_count",
+    "unique_char_count",
+    "unique_char_ratio",
+    "entropy",
+    "longest_repeat_run",
+    "sequential_pattern_count"
+  ],
+  "feature_count": 15,
+  "label_map": {
+    "0": "Weak",
+    "1": "Medium",
+    "2": "Strong"
+  },
+  "character_policy": "UTF-8 printable characters (control characters removed during training; ASCII a-z, A-Z, 0-9 counted explicitly and all other printable characters counted as special)."
+}

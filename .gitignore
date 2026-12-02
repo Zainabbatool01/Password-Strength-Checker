@@ -1,23 +1,25 @@
-# Python virtual environment and cache
-.venv/
-venv/
+# Python cache and virtual environments
 __pycache__/
 *.py[cod]
 *$py.class
-*.egg-info/
-.pytest_cache/
+.venv/
+venv/
+env/
 
-# Raw and cleaned sensitive password datasets (excluded for privacy/security)
+# Sensitive password datasets (excluded from public repository)
 data.csv
-cleaned_data.csv
+dataset/original_dataset.csv
+dataset/cleaned_dataset.csv
+*.csv.bak
 
-# Local submission bundle (generated locally from repo files)
+# Unrelated reference files & final submission archives
+ML_Project_Report_Momin_Munir_Ahmad_2233346.docx
 Final_Submission/
-Final_Submission.zip
+*.zip
 
-# OS and IDE files
-.DS_Store
-Thumbs.db
+# IDE and OS files
 .vscode/
 .idea/
+.DS_Store
+Thumbs.db
 *.log

@@ -1,123 +1,87 @@
-"""
-Phase 8: Pure Python Automated Backend & API Integration Test Suite
-Uses Python standard library only (urllib.request + threading) to test all 12
-scenarios against the pure-Python http.server backend.
-"""
+"""Automated unit and API integration tests for Password Strength Classifier."""
 
-import json
-import os
-import threading
-import urllib.error
-import urllib.request
+from __future__ import annotations
 
-from app import create_server
+import unittest
+from app import app, load_model_artifacts
+from features import FEATURE_NAMES, extract_features_dict, extract_features_vector
 
 
-def request_json(url: str, method: str = "GET", body=None, content_type: str = "application/json"):
-    headers = {}
-    data = None
-    if body is not None:
-        if isinstance(body, str):
-            data = body.encode("utf-8")
-        else:
-            data = json.dumps(body).encode("utf-8")
-        headers["Content-Type"] = content_type
+class TestFeatureExtraction(unittest.TestCase):
+    def test_feature_count_and_order(self):
+        vec = extract_features_vector("P@ssw0rd!2026")
+        self.assertEqual(len(vec), len(FEATURE_NAMES))
+        self.assertEqual(len(vec), 15)
 
-    req = urllib.request.Request(url, data=data, headers=headers, method=method)
-    try:
-        with urllib.request.urlopen(req, timeout=5) as resp:
-            return resp.status, dict(resp.headers), resp.read().decode("utf-8")
-    except urllib.error.HTTPError as e:
-        return e.code, dict(e.headers), e.read().decode("utf-8")
+    def test_character_counts_sum_to_length(self):
+        for pw in ["abc", "Pass123!", "A1!éü", "00000000000000"]:
+            f = extract_features_dict(pw)
+            total = (
+                f["lowercase_count"]
+                + f["uppercase_count"]
+                + f["digit_count"]
+                + f["special_count"]
+            )
+            self.assertEqual(total, f["length"])
+
+    def test_repeat_and_sequential_detection(self):
+        f = extract_features_dict("aaa123cba")
+        self.assertEqual(f["longest_repeat_run"], 3)
+        self.assertGreaterEqual(f["sequential_pattern_count"], 2)
 
 
-def run_tests():
-    server = create_server("127.0.0.1", 0)
-    port = server.server_address[1]
-    base_url = f"http://127.0.0.1:{port}"
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
+class TestFlaskAPI(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        load_model_artifacts()
+        app.config["TESTING"] = True
+        cls.client = app.test_client()
 
-    results = []
-    try:
-        # 1. Health check
-        status, _, text = request_json(f"{base_url}/health")
-        assert status == 200
-        health_data = json.loads(text)
-        assert health_data["model_loaded"] is True
-        results.append({"test": "GET /health", "status": status, "passed": True})
+    def test_homepage_renders(self):
+        resp = self.client.get("/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn(b"Password Strength Classifier", resp.data)
 
-        # 2. Frontend HTML served at /
-        status, _, text = request_json(f"{base_url}/")
-        assert status == 200 and "Password Strength Checker" in text
-        results.append({"test": "GET / (HTML frontend)", "status": status, "passed": True})
+    def test_health_endpoint(self):
+        resp = self.client.get("/health")
+        data = resp.get_json()
+        self.assertEqual(resp.status_code, 200)
+        self.assertTrue(data["model_loaded"])
+        self.assertEqual(data["feature_count"], 15)
 
-        # 3. Empty password input
-        status, _, text = request_json(f"{base_url}/predict", method="POST", body={"password": ""})
-        assert status == 400
-        results.append({
-            "test": "Empty password input",
-            "status": status,
-            "error": json.loads(text).get("error"),
-            "passed": True,
-        })
+    def test_empty_password_rejected(self):
+        resp = self.client.post("/predict", json={"password": ""})
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn("error", resp.get_json())
 
-        # 4-6. Invalid API requests
-        for label, body, ctype in [
-            ("Invalid API: missing password key", {"text": "abc"}, "application/json"),
-            ("Invalid API: non-JSON body", "password=abc", "text/plain"),
-            ("Invalid API: non-string password", {"password": 12345}, "application/json"),
-        ]:
-            status, _, text = request_json(f"{base_url}/predict", method="POST", body=body, content_type=ctype)
-            assert status == 400, f"{label} expected 400, got {status}"
-            results.append({
-                "test": label,
-                "status": status,
-                "error": json.loads(text).get("error"),
-                "passed": True,
-            })
+    def test_invalid_payload_rejected(self):
+        resp = self.client.post("/predict", json={"wrong_key": "abc"})
+        self.assertEqual(resp.status_code, 400)
+        resp2 = self.client.post("/predict", data="not json", content_type="text/plain")
+        self.assertEqual(resp2.status_code, 400)
 
-        # 7-12. Fictional password categories
-        test_cases = [
-            ("Very short password", "a1b"),
-            ("Lowercase letters only", "sunshine"),
-            ("Uppercase and lowercase letters", "BlueSkyCloud"),
-            ("Password containing numbers", "riverstone42"),
-            ("Password containing special characters", "Sky!Blue#9"),
-            ("Longer complex password", "K9!mP2$vL8@qR4zT"),
+    def test_control_char_rejected(self):
+        resp = self.client.post("/predict", json={"password": "abc\x00def"})
+        self.assertEqual(resp.status_code, 400)
+
+    def test_predictions_across_strength_classes(self):
+        cases = [
+            ("abc", "Weak"),
+            ("12345", "Weak"),
+            ("pass123", "Weak"),
+            ("hello1234", "Medium"),
+            ("Summer2026", "Medium"),
+            ("P@ssw0rd!2026#Sec", "Strong"),
+            ("Correct-Horse-Battery-99!", "Strong"),
         ]
-
-        for desc, pw in test_cases:
-            status, headers, text = request_json(f"{base_url}/predict", method="POST", body={"password": pw})
-            assert status == 200, f"{desc} failed with {status}"
-            data = json.loads(text)
-            assert data["strength"] in {"Weak", "Medium", "Strong"}
-            assert data["features"]["length"] == len(pw)
-            cc = headers.get("Cache-Control", "")
-            assert cc.startswith("no-store")
-            results.append({
-                "test": desc,
-                "status": status,
-                "predicted_strength": data["strength"],
-                "confidence": data.get("confidence"),
-                "length": data["features"]["length"],
-                "has_uppercase": data["features"]["has_uppercase"],
-                "has_lowercase": data["features"]["has_lowercase"],
-                "has_numbers": data["features"]["has_numbers"],
-                "has_special_characters": data["features"]["has_special_characters"],
-                "passed": True,
-            })
-
-        os.makedirs("results", exist_ok=True)
-        with open(os.path.join("results", "api_test_results.json"), "w", encoding="utf-8") as f:
-            json.dump(results, f, indent=2)
-
-        print(f"ALL {len(results)} PURE-PYTHON API & INTEGRATION TESTS PASSED!")
-        print(json.dumps(results, indent=2))
-    finally:
-        server.shutdown()
-        server.server_close()
+        for pw, expected in cases:
+            resp = self.client.post("/predict", json={"password": pw})
+            self.assertEqual(resp.status_code, 200, msg=f"Failed for length {len(pw)}")
+            data = resp.get_json()
+            self.assertEqual(data["label"], expected)
+            self.assertEqual(data["counts"]["length"], len(pw))
+            self.assertIsNotNone(data["confidence"])
 
 
 if __name__ == "__main__":
-    run_tests()
+    unittest.main(verbosity=2)

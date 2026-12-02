@@ -1,0 +1,7 @@
+Cleaning step,Rows before,Rows removed,Rows remaining,Reason
+1. Remove malformed CSV rows (cols != 2),669879,239,669640,Rows contained 5 or 7 comma-separated fields (leaked username/email/IP records).
+2. Remove missing or empty passwords/labels,669640,0,669640,Empty strings cannot be classified; literal 'nan' password preserved via csv.reader.
+"3. Validate target labels (must be 0, 1, or 2)",669640,0,669640,Ensure target column contains only valid integer strength classes.
+4. Remove passwords with non-printable control chars,669640,30,669610,Control characters (ASCII < 32 or 127) are corrupted entries; printable UTF-8 kept.
+5. Remove passwords with conflicting labels,669610,0,669610,Identical passwords with different target labels create ambiguous ground truth.
+6. Remove exact duplicate passwords,669610,0,669610,Prevent duplicate passwords from leaking across train and test splits.

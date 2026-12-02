@@ -1,0 +1,5 @@
+Model,CV Accuracy,CV Macro F1,CV Balanced Accuracy,CV Time (s),Supports Probabilities
+Decision Tree,1.0,1.0,1.0,2.74,True
+Random Forest,1.0,1.0,1.0,31.92,True
+Logistic Regression,0.999737,0.999595,0.999882,10.16,True
+Linear SVM,0.998378,0.997588,0.998552,23.75,False
