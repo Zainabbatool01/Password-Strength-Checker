@@ -6,7 +6,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const loadingSpinner = document.getElementById("loadingSpinner");
   const errorBanner = document.getElementById("errorBanner");
   const resultSection = document.getElementById("resultSection");
-  const statusBadge = document.getElementById("modelStatusBadge");
 
   const strengthLabel = document.getElementById("strengthLabel");
   const confidenceBox = document.getElementById("confidenceBox");
@@ -27,23 +26,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const featRepeat = document.getElementById("featRepeat");
   const featSequential = document.getElementById("featSequential");
   const modelMetaNote = document.getElementById("modelMetaNote");
-
-  async function checkBackendHealth() {
-    try {
-      const resp = await fetch("/health");
-      const data = await resp.json();
-      if (resp.ok && data.model_loaded) {
-        statusBadge.textContent = `Model Ready: ${data.model_name} (${data.trained_in || "Google Colab"})`;
-        statusBadge.className = "badge ok";
-      } else {
-        statusBadge.textContent = "Model Not Loaded — Check Backend";
-        statusBadge.className = "badge error";
-      }
-    } catch {
-      statusBadge.textContent = "Backend Unreachable";
-      statusBadge.className = "badge error";
-    }
-  }
 
   function showError(message) {
     errorBanner.textContent = message;
@@ -176,6 +158,4 @@ document.addEventListener("DOMContentLoaded", () => {
     resultSection.classList.add("hidden");
     passwordInput.focus();
   });
-
-  checkBackendHealth();
 });
