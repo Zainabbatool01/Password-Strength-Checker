@@ -106,29 +106,6 @@ Password-Strength-Checker/
     └── screenshots/                    # Diagrams, Colab, web UI, terminal, & GitHub screenshots
 ```
 
----
-
-## Installation & Running Locally
-
-```bash
-# 1. Clone the repository
-git clone https://github.com/Zainabbatool01/Password-Strength-Checker.git
-cd Password-Strength-Checker
-
-# 2. (Optional) Create and activate a virtual environment
-python -m venv .venv
-# Windows:
-.venv\Scripts\activate
-# macOS / Linux:
-source .venv/bin/activate
-
-# 3. Install dependencies
-pip install -r requirements.txt
-
-# 4. Start the Flask backend
-python app.py
-```
-
 Open your browser and visit: **http://127.0.0.1:5000**
 ---
 
